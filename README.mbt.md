@@ -2,14 +2,14 @@
 
 Build A2UI 1.0 interfaces and process their state in MoonBit. The same library compiles to Native and JavaScript, so an agent can construct messages, validate catalogs, evaluate bindings and handle user actions without depending on a UI framework or model provider.
 
-[中文说明](README.zh-CN.md) · [Live demo](https://delthin.github.io/moon-a2ui/) · [Mooncakes API](https://mooncakes.io/docs/Delthin/moon_a2ui@0.1.0)
+[中文说明](README.zh-CN.md) · [Live demo](https://delthin.github.io/moon-a2ui/) · [Mooncakes API](https://mooncakes.io/docs/Delthin/moon_a2ui@0.1.1)
 
 ## Install
 
 Use MoonBit `0.1.20261117` / moonc `v0.10.21+06da1ed44`. In your application directory:
 
 ```sh
-moon add Delthin/moon_a2ui@0.1.0
+moon add Delthin/moon_a2ui@0.1.1
 ```
 
 Import the root package in your application’s `moon.pkg`:

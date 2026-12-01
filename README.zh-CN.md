@@ -2,14 +2,14 @@
 
 用同一份 MoonBit 代码构建交互界面、处理用户操作，并编译到 Native 或 JavaScript。Moon A2UI 实现 A2UI 1.0 的消息、状态、目录校验与表达式运行时；界面可以交给官方渲染器，模型供应商和网络传输由应用选择。
 
-[在线体验](https://delthin.github.io/moon-a2ui/) · [Mooncakes API](https://mooncakes.io/docs/Delthin/moon_a2ui@0.1.0) · [English](README.md)
+[在线体验](https://delthin.github.io/moon-a2ui/) · [Mooncakes API](https://mooncakes.io/docs/Delthin/moon_a2ui@0.1.1) · [English](README.md)
 
 ## 安装到 MoonBit 项目
 
 使用 MoonBit `0.1.20261117` / moonc `v0.10.21+06da1ed44`，在应用目录执行：
 
 ```sh
-moon add Delthin/moon_a2ui@0.1.0
+moon add Delthin/moon_a2ui@0.1.1
 ```
 
 在应用的 `moon.pkg` 中导入根包：

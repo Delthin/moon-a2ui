@@ -28,7 +28,7 @@ moon run --target native scripts/check-native-demo.mbtx
 After publishing, run an independent consumer against the public registry:
 
 ```sh
-moon run --target native scripts/registry-smoke.mbtx 0.1.0
+moon run --target native scripts/registry-smoke.mbtx 0.1.1
 ```
 
 The script uses an empty home and package cache, confirms that the isolated profile is not authenticated, installs the requested version from Mooncakes and runs Native and JavaScript consumers. It removes its temporary workspace when finished. `MOON_HOME` must point to the installed toolchain.
