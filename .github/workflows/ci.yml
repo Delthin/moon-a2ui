@@ -26,7 +26,7 @@ jobs:
           echo "a3f7d82f1195e28ad9aad7b9b8b4cbca490cbf8146b306a376ea3beba4173751  $RUNNER_TEMP/core.tar.gz" | sha256sum --check
           tar -xf "$RUNNER_TEMP/moonbit.tar.gz" -C "$MOON_HOME"
           tar -xf "$RUNNER_TEMP/core.tar.gz" -C "$MOON_HOME/lib"
-          chmod +x "$MOON_HOME/bin/moon" "$MOON_HOME/bin/moonc" "$MOON_HOME/bin/moonrun"
+          chmod +x "$MOON_HOME"/bin/*
           if [ -f "$MOON_HOME/bin/internal/tcc" ]; then chmod +x "$MOON_HOME/bin/internal/tcc"; fi
           export PATH="$MOON_HOME/bin:$PATH"
           moon -C "$MOON_HOME/lib/core" bundle --warn-list -a --all
