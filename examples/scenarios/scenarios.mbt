@@ -60,7 +60,7 @@ pub fn ScenarioSession::request(
   match request {
     { "operation": String("open"), "scenario": String(scenario), .. } => {
       guard ["form", "plans", "tasks"].contains(scenario) else {
-        fail("未知场景")
+        raise Failure::Failure("未知场景")
       }
       let messages = if scenario == "form" {
         self.form = @form.FormSession::new()
@@ -79,11 +79,11 @@ pub fn ScenarioSession::request(
         Some("form") => self.form.submit(action)
         Some("plans") => self.choose_plan(action)
         Some("tasks") => self.check_next(action)
-        _ => fail("请先打开场景")
+        _ => raise Failure::Failure("请先打开场景")
       }
       self.packet(messages)
     }
-    _ => fail("请求必须指定 open 或 action")
+    _ => raise Failure::Failure("请求必须指定 open 或 action")
   }
 }
 
@@ -172,7 +172,7 @@ fn ScenarioSession::choose_plan(
   guard action.surface_id == "plan_selector" &&
     action.source_component_id == "choose" &&
     action.name == "choose_plan" else {
-    fail("操作不属于当前方案表单")
+    raise Failure::Failure("操作不属于当前方案表单")
   }
   guard action.context()
     is { "selected": Array(selected), "instances": Number(instances, ..), .. } &&
@@ -180,14 +180,16 @@ fn ScenarioSession::choose_plan(
     instances >= 1 &&
     instances <= 8 &&
     instances == instances.to_int().to_double() else {
-    fail("请选择一个方案及 1 至 8 个实例")
+    raise Failure::Failure("请选择一个方案及 1 至 8 个实例")
   }
-  guard selected[0] is String(plan) else { fail("无效方案") }
+  guard selected[0] is String(plan) else {
+    raise Failure::Failure("无效方案")
+  }
   let (name, price) = match plan {
     "local" => ("本地开发", 0)
     "team" => ("团队部署", 89)
     "managed" => ("托管部署", 199)
-    _ => fail("未知方案")
+    _ => raise Failure::Failure("未知方案")
   }
   let total = price * instances.to_int()
   let data : Json = {
@@ -251,7 +253,7 @@ fn ScenarioSession::check_next(
     action.source_component_id == "next" &&
     action.name == "next_check" &&
     self.task_index < 3 else {
-    fail("当前任务没有可执行步骤")
+    raise Failure::Failure("当前任务没有可执行步骤")
   }
   let result = match self.task_index {
     0 => {

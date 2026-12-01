@@ -24,6 +24,8 @@ async fn route(
         read_json(conn, prefix, length)
       })
       let result = session.request(body) catch {
+        Failure::Failure(message) =>
+          return error_reply("400 Bad Request", message)
         _ => return error_reply("400 Bad Request", "Invalid scenario request.")
       }
       json_reply("200 OK", result)

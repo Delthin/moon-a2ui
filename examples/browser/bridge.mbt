@@ -23,7 +23,12 @@ pub fn request(text : String) -> String {
     }
     current.request(input).stringify()
   } catch {
-    error =>
-      Json::object({ "error": Json::string(error.to_string()) }).stringify()
+    error => {
+      let message = match error {
+        Failure::Failure(message) => message
+        _ => error.to_string()
+      }
+      Json::object({ "error": Json::string(message) }).stringify()
+    }
   }
 }

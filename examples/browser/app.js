@@ -55,19 +55,27 @@ function checkPacket(packet) {
 async function exchange(input) {
   const start = performance.now();
   let text;
+  let httpError;
   if (backend.value === "native") {
     const response = await fetch("/api/native", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify(input),
     });
-    if (!response.ok) throw new Error(`Native 请求失败：HTTP ${response.status}`);
+    if (!response.ok) {
+      httpError = response.status === 502
+        ? "Native 服务尚未就绪，请启动本机 4180 服务后重新选择场景。"
+        : `Native 请求失败：HTTP ${response.status}`;
+      if (!response.headers.get("content-type")?.includes("application/json")) throw new Error(httpError);
+    }
     text = await response.text();
   } else {
     if (!jsRequest) jsRequest = (await import("../../_build/js/release/build/examples/browser/browser.js")).request;
     text = jsRequest(JSON.stringify(input));
   }
   if (text.length > 262144) throw new Error("响应文本超过 262,144 个 UTF-16 单元");
-  const packet = checkPacket(JSON.parse(text));
+  const decoded = JSON.parse(text);
+  if (httpError) throw new Error(typeof decoded.error === "string" ? decoded.error : httpError);
+  const packet = checkPacket(decoded);
   timing.textContent = `最近交互 ${(performance.now() - start).toFixed(1)} ms`;
   exchanges.push({ backend: backend.value, input, messages: packet.messages });
   trace.textContent = JSON.stringify({ exchanges, state: packet.state }, null, 2);

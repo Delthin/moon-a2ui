@@ -1,0 +1,29 @@
+----
+import {
+  "moonbitlang/async@0.22.5",
+  "moonbitlang/async@0.22.5/process",
+  "moonbitlang/core/json",
+}
+----
+
+async fn request(payload : Json, status : Int) -> Json {
+  let (exit, output) = @process.collect_stdout("curl", ["--silent", "--show-error", "--write-out", "\n%{http_code}", "--header", "Content-Type: application/json", "--data-binary", payload.stringify(), "http://127.0.0.1:4180/api"])
+  assert_eq(exit, 0)
+  let text = output.text()
+  let suffix = "\n" + status.to_string()
+  assert_true(text.has_suffix(suffix))
+  @json.parse(text[:text.length() - suffix.length()].to_owned())
+}
+
+async fn main {
+  ignore(request({"operation": "open", "scenario": "form"}, 200))
+  let action : Json = {"version": "1.0", "action": {"surfaceId": "project-form", "sourceComponentId": "submit", "name": "submit_project", "timestamp": "2026-12-01T12:00:00Z", "context": {"name": ""}}}
+  let invalid = request({"operation": "action", "action": action}, 400)
+  assert_true(invalid == ({"error": "请输入项目名称"} : Json))
+  guard action is {"action": Object(fields), ..} else { abort("literal action") }
+  fields["context"] = {"name": "服务回归"}
+  let valid = request({"operation": "action", "action": action}, 200)
+  guard valid is {"state": {"dataModel": {"result": String(result), ..}, ..}, ..} else { fail("missing result") }
+  assert_eq(result, "已确认项目：服务回归")
+  println("PASS: Native business errors remain actionable and valid requests recover")
+}

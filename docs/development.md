@@ -17,6 +17,12 @@ moon run --target native scripts/sdk-smoke.mbtx
 
 The SDK smoke script packages the module, extracts it into a separate workspace and executes independent Native and JavaScript consumers. It writes the verified archive under `_build/verified-sdk`. Set `TMPDIR` when a particular temporary-storage location is required.
 
+With the local Native service running, check its business-error response and recovery:
+
+```sh
+moon run --target native scripts/check-native-demo.mbtx
+```
+
 ## Verify a published module
 
 After publishing, run an independent consumer against the public registry:

@@ -60,10 +60,10 @@ pub fn FormSession::submit(
   guard action.surface_id == "project-form" &&
     action.source_component_id == "submit" &&
     action.name == "submit_project" else {
-    fail("Action does not belong to this form")
+    raise Failure::Failure("Action does not belong to this form")
   }
   guard action.context() is { "name": String(name), .. } && !name.is_empty() else {
-    fail("请输入项目名称")
+    raise Failure::Failure("请输入项目名称")
   }
   let messages = [
     @a2ui.Message::update_data("project-form", Json::string(name), path="/name"),
