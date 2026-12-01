@@ -248,10 +248,12 @@ fn Runtime::accept_response(
   if pending.surface_id is Some(id) {
     self.update_watches(id)
   }
-  if self.continuations.get(response.id) is Some(execution) {
+  if self.continuations.get(response.id) is Some(waiting) {
     self.continuations.remove(response.id)
-    if self.run_action(execution) is Some(message) {
-      self.outgoing.push(message)
+    for execution in waiting {
+      if self.run_action(execution) is Some(message) {
+        self.outgoing.push(message)
+      }
     }
   }
 }

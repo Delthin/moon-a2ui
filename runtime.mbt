@@ -52,7 +52,7 @@ pub struct Runtime {
   priv mut next_call : Int32
   priv watches : Map[Int32, ComponentWatch]
   priv mut next_watch : Int32
-  priv continuations : Map[String, ActionExecution]
+  priv continuations : Map[String, Array[ActionExecution]]
 }
 
 ///|

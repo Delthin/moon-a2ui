@@ -77,7 +77,10 @@ fn Runtime::run_action(
     message
   } catch {
     RuntimeError(code="PENDING", reason=id) => {
-      self.continuations[id] = execution
+      match self.continuations.get(id) {
+        Some(waiting) => waiting.push(execution)
+        None => self.continuations[id] = [execution]
+      }
       self.outgoing.pop()
     }
     CallFailed(id~, message~, ..) => {

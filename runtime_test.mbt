@@ -181,6 +181,42 @@ test "action context resumes remote calls once and remains fresh per activation"
 }
 
 ///|
+test "concurrent actions sharing a remote check both resume" {
+  let runtime = @a2ui.Runtime::new()
+  runtime.apply(
+    @a2ui.Message::create_surface(
+      "shared",
+      catalog_id=@a2ui.basic_catalog_id,
+      components=[
+        @a2ui.Component::new("root", "Button", properties={
+          "child": "label",
+          "@checks": [{ "condition": { "@call": "approve" } }],
+          "action": { "event": { "name": "save" } },
+        }),
+        @a2ui.Component::new("label", "Text", properties={ "text": "Save" }),
+      ],
+      data_model={},
+    ),
+  )
+  guard runtime.activate("shared", "root", "2026-12-01T12:00:00Z")
+    is Some(request) else {
+    fail("missing check request")
+  }
+  assert_true(
+    runtime.activate("shared", "root", "2026-12-01T12:00:01Z") is None,
+  )
+  let agent = @a2ui.Runtime::new()
+  agent.register_function(@a2ui.basic_catalog_id, "approve", (_, _) => {
+    Json::boolean(true)
+  })
+  let results = runtime.receive_agent(agent.handle_agent_call(request))
+  assert_eq(results.length(), 2)
+  for result in results {
+    guard result is @a2ui.UserAction(_) else { fail("expected resumed action") }
+  }
+}
+
+///|
 test "property observers ignore metadata and receive data updates and deletion" {
   let runtime = @a2ui.Runtime::new()
   runtime.apply(
