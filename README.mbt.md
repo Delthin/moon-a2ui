@@ -2,15 +2,23 @@
 
 Build A2UI 1.0 interfaces and process their state in MoonBit. The same library compiles to Native and JavaScript, so an agent can construct messages, validate catalogs, evaluate bindings and handle user actions without depending on a UI framework or model provider.
 
-## Use the library from source
+[中文说明](README.zh-CN.md) · [Live demo](https://delthin.github.io/moon-a2ui/) · [Mooncakes API](https://mooncakes.io/docs/Delthin/moon_a2ui@0.1.0)
 
-Use MoonBit `0.1.20261117` / moonc `v0.10.21+06da1ed44`. Place this checkout beside your application and select both modules in a workspace:
+## Install
+
+Use MoonBit `0.1.20261117` / moonc `v0.10.21+06da1ed44`. In your application directory:
 
 ```sh
-moon work init app moon-a2ui
+moon add Delthin/moon_a2ui@0.1.0
 ```
 
-Add `import { "Delthin/moon_a2ui@0.1.0" }` to your application's `moon.mod`, then import `Delthin/moon_a2ui` as `@a2ui` in its `moon.pkg`. The workspace resolves the module to the local checkout. An extracted source archive can be used in the same way.
+Import the root package in your application’s `moon.pkg`:
+
+```moonbit
+import { "Delthin/moon_a2ui" @a2ui }
+```
+
+For source development, place this checkout beside your application and run `moon work init app moon-a2ui` from their parent directory.
 
 ## Create and update an interface
 
@@ -45,9 +53,17 @@ Send `message.to_json().stringify()` through your transport to an A2UI renderer.
 
 ## Try Native and JavaScript execution
 
-The browser example provides an editable form, a deployment-budget selector and a task that performs actual protocol checks. Both execution targets use `examples/scenarios`; the official Lit renderer displays their messages.
+Open the [live demo](https://delthin.github.io/moon-a2ui/) to confirm a project name, calculate a deployment budget, or advance a protocol-check task. The hosted version executes in your browser. Follow the [scenario walkthrough](docs/scenarios.md) to run the same operations through Native. Both targets use the shared MoonBit scenario implementation and the official Lit renderer.
 
-Build the shared JavaScript engine and the Native service from the repository root:
+![Native deployment-budget scenario](docs/images/native-plans.png)
+
+Clone the source, then build the shared JavaScript engine and the Native service from the repository root:
+
+```sh
+git clone https://github.com/Delthin/moon-a2ui.git
+cd moon-a2ui
+moon update
+```
 
 ```sh
 moon build examples/browser --target js --release
@@ -82,7 +98,7 @@ JSON text parsing rejects duplicate keys, limits nesting to 64, and preserves nu
 
 ## Browser dependency security
 
-The pinned official renderer uses Zod 3, which is affected by [GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5). The example only serves its fixed scenarios, bounds Native request bodies at 64 KiB, and checks response size, collection size, nesting and node count before the renderer validates a packet. Keep it on loopback and do not repurpose it as an unrestricted remote-catalog service. The MoonBit library has no npm dependency.
+The pinned official renderer uses Zod 3, which is affected by [GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5). The example only serves its fixed scenarios, bounds Native request bodies at 64 KiB, and checks response size, collection size, nesting and node count before the renderer validates a packet. Keep the Native service on loopback. The hosted demo runs only the included scenarios inside the browser; accepting arbitrary remote catalogs or messages requires resolving this upstream dependency issue first. The MoonBit library has no npm dependency.
 
 ## Source and license
 

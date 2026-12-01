@@ -16,7 +16,16 @@ let processor;
 let jsRequest;
 const localHost = ["127.0.0.1", "localhost", "[::1]"].includes(location.hostname);
 const nativeOption = backend.querySelector('option[value="native"]');
-if (!localHost) { nativeOption.disabled = true; nativeOption.textContent = "Native（在本机运行）"; }
+if (!localHost) {
+  nativeOption.disabled = true;
+  nativeOption.textContent = "Native（在本机运行）";
+  const intro = document.querySelector(".intro");
+  intro.textContent = "在浏览器中完成信息填写、方案选择与任务跟踪，体验 MoonBit 如何处理输入并通过 A2UI 更新界面。Native 版本可在本机运行。";
+  const guide = document.createElement("a");
+  guide.href = "https://github.com/Delthin/moon-a2ui/blob/main/README.zh-CN.md";
+  guide.textContent = "查看源码与本机运行说明";
+  intro.append(" ", guide);
+}
 if (localHost && new URLSearchParams(location.search).get("backend") === "native") backend.value = "native";
 let busy = false;
 let exchanges = [];
