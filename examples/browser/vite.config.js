@@ -9,6 +9,7 @@ const proxy = {
 };
 
 export default defineConfig({
+  base: "./",
   server: {
     host: "127.0.0.1", port: 4178, strictPort: true, proxy,
     fs: { allow: [fileURLToPath(new URL("../../", import.meta.url))] },

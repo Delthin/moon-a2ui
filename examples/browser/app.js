@@ -14,7 +14,10 @@ const names = { form: "信息填写", plans: "方案选择", tasks: "任务跟�
 let scenario = "form";
 let processor;
 let jsRequest;
-if (new URLSearchParams(location.search).get("backend") === "native") backend.value = "native";
+const localHost = ["127.0.0.1", "localhost", "[::1]"].includes(location.hostname);
+const nativeOption = backend.querySelector('option[value="native"]');
+if (!localHost) { nativeOption.disabled = true; nativeOption.textContent = "Native（在本机运行）"; }
+if (localHost && new URLSearchParams(location.search).get("backend") === "native") backend.value = "native";
 let busy = false;
 let exchanges = [];
 
