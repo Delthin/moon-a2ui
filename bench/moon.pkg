@@ -1,0 +1,7 @@
+import {
+  "Delthin/moon_a2ui" @a2ui,
+  "moonbitlang/core/env",
+  "moonbitlang/core/string",
+}
+
+pkgtype(kind: "executable")

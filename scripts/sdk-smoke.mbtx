@@ -1,0 +1,59 @@
+----
+import {
+  "moonbitlang/async@0.22.5",
+  "moonbitlang/async@0.22.5/fs",
+  "moonbitlang/async@0.22.5/process",
+  "moonbitlang/core/env",
+}
+----
+
+async fn main {
+  let base = @fs.realpath(@env.get_env_var("TMPDIR").unwrap_or("/tmp"))
+  let (status, output) = @process.collect_stdout("mktemp", ["-d", base + "/moon-a2ui-sdk-XXXXXX"])
+  guard status == 0 else { fail("temporary workspace creation failed") }
+  let temp = @fs.realpath(output.text().trim().to_owned())
+  guard temp.has_prefix(base + "/moon-a2ui-sdk-") else { fail("unexpected temporary directory") }
+  println("Independent SDK workspace: " + temp)
+  defer @fs.rmdir(temp, recursive=true)
+  let target = temp + "/build"
+  guard @process.run("moon", ["package", "--target-dir", target]) == 0 else { fail("SDK package failed") }
+  let publish = target + "/publish"
+  let prefix = "Delthin-moon_a2ui-"
+  guard @fs.readdir(publish) is [name] && name.has_prefix(prefix) && name.has_suffix(".zip") else { fail("expected one SDK archive") }
+  let version = name[prefix.length():name.length() - 4]
+  let source = temp + "/source"
+  @fs.mkdir(source)
+  guard @process.run("unzip", ["-q", publish + "/" + name, "-d", source]) == 0 else { fail("SDK extraction failed") }
+  guard !@fs.readdir(source).contains("_build") else { fail("SDK contains build output") }
+  let consumer = temp + "/consumer"
+  @fs.mkdir(consumer + "/src", recursive=true)
+  @fs.write_file(consumer + "/moon.mod",
+    (
+      #|name = "smoke/a2ui"
+      #|source = "src"
+      #|preferred_target = "native"
+    ) + "\nimport { \"Delthin/moon_a2ui@\{version}\" }\n", create_mode=CreateNew)
+  @fs.write_file(consumer + "/src/moon.pkg",
+    (
+      #|import { "Delthin/moon_a2ui" @a2ui }
+      #|pkgtype(kind: "executable")
+    ), create_mode=CreateNew)
+  @fs.write_file(consumer + "/src/main.mbt",
+    (
+      #|fn main raise {
+      #|  let runtime = @a2ui.Runtime::new()
+      #|  runtime.apply(@a2ui.Message::create_surface("hello", catalog_id=@a2ui.basic_catalog_id, components=[@a2ui.Component::new("root", "Text", properties={"text": {"@path": "/value"}})], data_model={"value": "Hello"}))
+      #|  runtime.write_binding(@a2ui.EvaluationContext::root("hello"), {"@path": "/value"}, "Installed")
+      #|  guard runtime.component_properties("hello", "root") == ({"text": "Installed"} : Json) else { fail("installed SDK did not update the component") }
+      #|  println("Independent SDK consumer passed")
+      #|}
+    ), create_mode=CreateNew)
+  guard @process.run("moon", ["work", "init", "consumer", "source"], cwd=temp) == 0 else { fail("workspace creation failed") }
+  for backend in ["native", "js"] {
+    guard @process.run("moon", ["run", "--target", backend, "src"], cwd=consumer) == 0 else { fail("independent consumer failed: " + backend) }
+  }
+  let output = "_build/verified-sdk"
+  @fs.mkdir(output, recursive=true, allow_exist=true)
+  @fs.write_file(output + "/" + name, @fs.read_file(publish + "/" + name))
+  println("Verified SDK archive: " + output + "/" + name)
+}

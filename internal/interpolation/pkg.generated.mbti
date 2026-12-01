@@ -1,0 +1,22 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "Delthin/moon_a2ui/internal/interpolation"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn parse(String) -> Array[@json.Json] raise ExpressionError
+
+// Errors
+#derive(@debug.Debug)
+pub(all) suberror ExpressionError {
+  Invalid(String)
+}
+
+// Types and methods
+
+// Type aliases
+
+// Traits

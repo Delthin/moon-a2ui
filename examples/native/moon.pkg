@@ -1,0 +1,12 @@
+import {
+  "Delthin/moon_a2ui/examples/scenarios",
+  "moonbitlang/async",
+  "moonbitlang/async/socket",
+  "moonbitlang/async/stdio",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/json",
+}
+
+pkgtype(kind: "executable")
+
+supported_targets = "native"

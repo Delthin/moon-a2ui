@@ -1,0 +1,36 @@
+----
+import {
+  "moonbitlang/core/env",
+  "moonbitlang/x/fs",
+}
+----
+
+fn main raise {
+  let args = @env.args()
+  guard args.length() == 3 else { fail("Usage: embed-schemas.mbtx UPSTREAM_ROOT OUTPUT_FILE") }
+  let files = [
+    ("agent_schema", "specification/v1_0/json/agent_to_renderer.json"),
+    ("renderer_schema", "specification/v1_0/json/renderer_to_agent.json"),
+    ("common_schema", "specification/v1_0/json/common_types.json"),
+    ("catalog_schema", "specification/v1_0/json/catalog_definition.json"),
+    ("agent_capabilities_schema", "specification/v1_0/json/agent_capabilities.json"),
+    ("renderer_capabilities_schema", "specification/v1_0/json/renderer_capabilities.json"),
+    ("renderer_data_schema", "specification/v1_0/json/renderer_data_model.json"),
+    ("basic_catalog_schema", "catalogs/basic/v1/catalog.json"),
+  ]
+  let lines = [
+    "// Copyright 2024 Google LLC. Licensed under Apache-2.0.",
+    "// Generated from A2UI revision 780bb6f0803d90a237d47e9bf733d3389680968f.",
+    "// Embedded verbatim schema data; regenerate with scripts/embed-schemas.mbtx.",
+  ]
+  for (name, file) in files {
+    lines.push("")
+    lines.push("///|")
+    lines.push("let " + name + " : String =")
+    let text = @fs.read_file_to_string(args[1] + "/" + file)
+    for line in text.split("\n") {
+      lines.push("  #|" + line.to_owned())
+    }
+  }
+  @fs.write_string_to_file(args[2], lines.join("\n") + "\n")
+}

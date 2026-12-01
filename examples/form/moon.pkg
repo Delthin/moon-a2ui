@@ -1,0 +1,7 @@
+import {
+  "Delthin/moon_a2ui" @a2ui,
+}
+
+import {
+  "Delthin/moon_a2ui/examples/form",
+} for "test"

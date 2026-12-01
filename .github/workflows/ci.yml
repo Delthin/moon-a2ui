@@ -1,0 +1,58 @@
+name: SDK and examples
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 25.9.0
+      - name: Install pinned MoonBit toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          export MOON_HOME="$RUNNER_TEMP/moonbit"
+          mkdir -p "$MOON_HOME/lib"
+          version='1.0.0-rc1%2B3c0520448'
+          curl --fail --location --proto '=https' --proto-redir '=https' "https://cli.moonbitlang.com/binaries/$version/moonbit-linux-x86_64.tar.gz" -o "$RUNNER_TEMP/moonbit.tar.gz"
+          curl --fail --location --proto '=https' --proto-redir '=https' "https://cli.moonbitlang.com/cores/core-$version.tar.gz" -o "$RUNNER_TEMP/core.tar.gz"
+          echo "113527a9037fe12e463e6ac1e7698116bf703730243096328e4ac7e2774307c0  $RUNNER_TEMP/moonbit.tar.gz" | sha256sum --check
+          echo "a3f7d82f1195e28ad9aad7b9b8b4cbca490cbf8146b306a376ea3beba4173751  $RUNNER_TEMP/core.tar.gz" | sha256sum --check
+          tar -xf "$RUNNER_TEMP/moonbit.tar.gz" -C "$MOON_HOME"
+          tar -xf "$RUNNER_TEMP/core.tar.gz" -C "$MOON_HOME/lib"
+          chmod +x "$MOON_HOME/bin/moon" "$MOON_HOME/bin/moonc" "$MOON_HOME/bin/moonrun"
+          if [ -f "$MOON_HOME/bin/internal/tcc" ]; then chmod +x "$MOON_HOME/bin/internal/tcc"; fi
+          export PATH="$MOON_HOME/bin:$PATH"
+          moon -C "$MOON_HOME/lib/core" bundle --warn-list -a --all
+          echo "MOON_HOME=$MOON_HOME" >> "$GITHUB_ENV"
+          echo "$MOON_HOME/bin" >> "$GITHUB_PATH"
+      - run: moon version --all
+      - run: moon update
+      - run: moon fmt --check
+      - run: moon test --target native
+      - run: moon test --target js
+      - name: Verify generated public interfaces
+        run: |
+          moon info --target native
+          moon info --target js
+          git diff --exit-code -- ':(glob)**/pkg.generated.mbti'
+      - run: moon build examples/native --target native --release
+      - run: moon build examples/browser --target js --release
+      - run: npm ci --prefix examples/browser
+      - run: npm run build --prefix examples/browser
+      - name: Verify extracted SDK in independent consumers
+        run: moon run --target native scripts/sdk-smoke.mbtx
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: moon-a2ui-sdk-and-examples
+          path: |
+            _build/verified-sdk/*.zip
+            _build/native/release/build/examples/native/native.exe
+            examples/browser/dist/
+          if-no-files-found: error

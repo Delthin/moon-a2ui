@@ -1,0 +1,22 @@
+----
+import {
+  "moonbitlang/core/env",
+  "moonbitlang/x/fs",
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/shell",
+}
+----
+
+async fn main {
+  let args = @env.args()
+  guard args.length() == 4 else {
+    fail("Usage: vendor-schema.mbtx SOURCE_PACKAGE EXISTING_DESTINATION ABSOLUTE_PATCH_PATH")
+  }
+  for name in @fs.read_dir(args[1]) {
+    if (name.has_suffix(".mbt") && !name.has_suffix("_test.mbt") && !name.has_suffix("_wbtest.mbt")) || name == "moon.pkg" || name == "LICENSE" {
+      let original = @fs.read_file_to_string(args[1] + "/" + name)
+      @fs.write_string_to_file(args[2] + "/" + name, original)
+    }
+  }
+  @shell.Cmd("patch", ["-d", args[2], "-p1", "-i", args[3]]).run()
+}

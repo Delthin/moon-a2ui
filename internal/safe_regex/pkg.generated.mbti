@@ -1,0 +1,21 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "Delthin/moon_a2ui/internal/safe_regex"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn matches(String, String) -> Bool raise RegexError
+
+// Errors
+#derive(@debug.Debug)
+pub(all) suberror RegexError {
+  Rejected(reason~ : String)
+}
+
+// Types and methods
+
+// Type aliases
+
+// Traits

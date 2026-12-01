@@ -1,0 +1,15 @@
+----
+import {
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/shell",
+  "moonbitlang/core/env",
+}
+----
+
+async fn main {
+  let args = @env.args()
+  guard args.length() == 3 else {
+    fail("usage: moon run scripts/check-conformance.mbtx CASES_DIR RESULTS_JSON")
+  }
+  @shell.Cmd("moon", ["run", "--target", "native", "conformance", "--", args[1], args[2]]).run()
+}

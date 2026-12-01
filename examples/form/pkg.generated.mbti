@@ -1,0 +1,24 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "Delthin/moon_a2ui/examples/form"
+
+import {
+  "Delthin/moon_a2ui",
+  "moonbitlang/core/json",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+pub struct FormSession {
+  // private fields
+}
+pub fn FormSession::new() -> Self
+pub fn FormSession::snapshot(Self) -> @json.Json
+pub fn FormSession::start(Self) -> Array[@moon_a2ui.Message] raise
+pub fn FormSession::submit(Self, @moon_a2ui.Action) -> Array[@moon_a2ui.Message] raise
+
+// Type aliases
+
+// Traits

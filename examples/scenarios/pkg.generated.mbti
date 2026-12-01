@@ -1,0 +1,21 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "Delthin/moon_a2ui/examples/scenarios"
+
+import {
+  "moonbitlang/core/json",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+pub struct ScenarioSession {
+  // private fields
+}
+pub fn ScenarioSession::new() -> Self raise
+pub fn ScenarioSession::request(Self, @json.Json) -> @json.Json raise
+
+// Type aliases
+
+// Traits

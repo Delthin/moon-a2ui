@@ -1,0 +1,3 @@
+import {
+  "Delthin/moon_a2ui/internal/safe_regex",
+} for "test"

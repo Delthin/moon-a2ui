@@ -1,0 +1,13 @@
+import {
+  "moonbitlang/core/json",
+  "moonbitlang/core/string",
+  "Delthin/moon_a2ui/internal/jsonschema" @schema,
+  "moonbit-community/unicode-data/xid",
+  "Delthin/moon_a2ui/internal/safe_regex",
+  "Delthin/moon_a2ui/internal/formatting",
+  "Delthin/moon_a2ui/internal/interpolation",
+}
+
+import {
+  "Delthin/moon_a2ui" @a2ui,
+} for "test"

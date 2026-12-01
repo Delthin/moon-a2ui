@@ -1,0 +1,25 @@
+Moon A2UI
+Copyright 2026 Delthin
+
+This project implements the A2UI protocol defined by the A2UI project.
+Specification and reference implementation: https://github.com/a2ui-project/a2ui
+Reference revision: 780bb6f0803d90a237d47e9bf733d3389680968f
+The A2UI reference source carries Copyright 2024 Google LLC and Apache-2.0 notices.
+
+The browser example uses @a2ui/lit 0.16.0 and @a2ui/web_core 0.16.1
+under Apache-2.0. Their transitive dependencies retain their own licenses
+in the npm distributions and the example's lockfile.
+
+The internal JSON Schema validator includes source from colmugx/json-schema
+0.2.0, Copyright 2026 colmugx, under Apache-2.0. Its license is in
+internal/jsonschema/LICENSE.
+Source: https://mooncakes.io/docs/colmugx/json-schema@0.2.0
+
+The internal safe regex, interpolation and formatting code includes adaptations
+of A2UI reference source, Copyright 2024 Google LLC, under Apache-2.0.
+Source: https://github.com/a2ui-project/a2ui
+
+Currency symbols in internal/formatting are derived from Unicode CLDR 48.0,
+Copyright 2015–2024 Unicode, Inc. The Unicode License V3 is included in
+internal/formatting/UNICODE-LICENSE.
+Source: https://github.com/unicode-org/cldr-json/tree/48.0.0

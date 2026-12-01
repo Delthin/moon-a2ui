@@ -1,0 +1,22 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "Delthin/moon_a2ui/internal/formatting"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn evaluate(String, @json.Json) -> @json.Json raise FormattingError
+
+// Errors
+#derive(@debug.Debug)
+pub(all) suberror FormattingError {
+  Invalid(String)
+}
+
+// Types and methods
+
+// Type aliases
+
+// Traits

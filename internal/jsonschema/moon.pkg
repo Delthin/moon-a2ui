@@ -1,0 +1,15 @@
+import {
+  "moonbitlang/core/bigint",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/json",
+  "moonbitlang/core/string",
+  "moonbitlang/regexp",
+  "moonbit-community/unicode-data" @ucd,
+  "moonbit-community/unicode-data/xid",
+  "moonbit-community/unicode-idna" @idna,
+}
+
+import {
+  "Delthin/moon_a2ui/internal/jsonschema" @json-schema,
+} for "test"

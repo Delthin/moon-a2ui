@@ -1,0 +1,7 @@
+import {
+  "moonbitlang/core/string",
+}
+
+import {
+  "Delthin/moon_a2ui/internal/formatting",
+} for "test"

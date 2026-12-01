@@ -1,0 +1,8 @@
+import {
+  "moonbit-community/unicode-data/xid",
+  "moonbitlang/core/string",
+}
+
+import {
+  "Delthin/moon_a2ui/internal/interpolation",
+} for "test"

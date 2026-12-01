@@ -1,0 +1,335 @@
+--- a/schema.mbt
++++ b/schema.mbt
+@@ -50,6 +50,7 @@
+   Multiple(ExactNumber, String)
+   StringLength(CountBound?, CountBound?, String)
+   Pattern(PatternSupport, String)
++  AssertFormat(String, String)
+   Objects(ObjectPlan)
+   Arrays(ArrayPlan)
+   All(Array[Plan], String)
+--- a/compile.mbt
++++ b/compile.mbt
+@@ -274,7 +274,7 @@
+     if seen.contains(text) {
+       invalid_keyword(path, "duplicate string")
+     }
+-    seen.insert(text)
++    seen.add(text)
+     strings.push(text)
+   }
+   strings
+@@ -549,6 +549,13 @@
+       }
+       "pattern" =>
+         rules.push(Pattern(compile_pattern_at(value, location), location))
++      "x-a2ui-assert-format" => {
++        guard value is String(format) else {
++          invalid_keyword(location, "expected format name")
++          continue
++        }
++        rules.push(AssertFormat(format, pointer_step(path, "format")))
++      }
+       "allOf" =>
+         rules.push(
+           All(
+--- a/validate.mbt
++++ b/validate.mbt
+@@ -283,6 +283,11 @@
+       }
+       valid
+     }
++    AssertFormat(format, location) => {
++      guard value is String(text) else { return true }
++      format_valid(format, text) ||
++      fail(failures, path, location, "format", "invalid " + format + " format")
++    }
+     Pattern(pattern, location) => {
+       guard value is String(text) else { return true }
+       pattern_matches(pattern, text) ||
+--- a/output.mbt
++++ b/output.mbt
+@@ -487,6 +487,23 @@
+       }
+       rule_output(errors.is_empty(), errors~)
+     }
++    AssertFormat(format, location) => {
++      guard value is String(text) else { return rule_output(true) }
++      if format_valid(format, text) {
++        rule_output(true)
++      } else {
++        rule_output(false, errors=[
++          output_unit(
++            program,
++            resource,
++            location,
++            instance_path,
++            false,
++            error="invalid " + format + " format",
++          ),
++        ])
++      }
++    }
+     Pattern(pattern, location) => {
+       guard value is String(text) else { return rule_output(true) }
+       if pattern_matches(pattern, text) {
+@@ -808,7 +825,7 @@
+   if valid {
+     if evaluated is Some(marks) {
+       for name in applied {
+-        marks.properties.insert(name)
++        marks.properties.add(name)
+       }
+     }
+     rule_output(true, annotations=[
+@@ -872,7 +889,7 @@
+   if valid {
+     if evaluated is Some(marks) {
+       for index in 0..<values.length() {
+-        marks.items.insert(index)
++        marks.items.add(index)
+       }
+     }
+     rule_output(true, annotations=[
+@@ -996,7 +1013,7 @@
+         property_errors.push(node)
+       }
+       if property_marks is Some(marks) {
+-        marks.properties.insert(name)
++        marks.properties.add(name)
+       }
+     }
+     for entry in plan.patterns {
+@@ -1023,7 +1040,7 @@
+           pattern_errors.push(node)
+         }
+         if pattern_marks is Some(marks) {
+-          marks.properties.insert(name)
++          marks.properties.add(name)
+         }
+       }
+     }
+@@ -1048,7 +1065,7 @@
+         additional_errors.push(node)
+       }
+       if additional_marks is Some(marks) {
+-        marks.properties.insert(name)
++        marks.properties.add(name)
+       }
+     }
+     if plan.names is Some(schema) {
+@@ -1386,14 +1403,14 @@
+   if prefix_valid {
+     for index in 0..<values.length().min(plan.prefix.length()) {
+       if evaluated_indices is Some(marks) {
+-        marks.items.insert(index)
++        marks.items.add(index)
+       }
+     }
+   }
+   if items_valid && plan.items is Some(_) {
+     for index in plan.prefix.length()..<values.length() {
+       if evaluated_indices is Some(marks) {
+-        marks.items.insert(index)
++        marks.items.add(index)
+       }
+     }
+   }
+@@ -1490,7 +1507,7 @@
+     if contains_valid {
+       if evaluated is Some(marks) {
+         for index in contains_indices {
+-          marks.items.insert(index)
++          marks.items.add(index)
+         }
+       }
+       annotations.push(
+--- a/evaluate_array.mbt
++++ b/evaluate_array.mbt
+@@ -1,3 +1,5 @@
++// Modified for MoonBit 0.1.20261117: Set::insert_and_check renamed to add_and_check.
++
+ ///|
+ fn evaluate_array(
+   program : Program,
+@@ -116,7 +118,7 @@
+       evaluate(program, node, child, child_path, None, depth + 1, limit, scope~) {
+       matches += 1
+       if contains is Some(marks) {
+-        marks.items.insert(index)
++        marks.items.add(index)
+       }
+     }
+     if plan.unique {
+@@ -125,7 +127,7 @@
+           String(text) => text
+           _ => abort("unique kind")
+         }
+-        !seen.insert_and_check(key)
++        !seen.add_and_check(key)
+       } else if unique_kind == 2 {
+         let number = match child {
+           Number(number, ..) => number
+@@ -134,7 +136,7 @@
+         // Core Hash[Double] normalizes signed zero and hashes the IEEE bits
+         // directly. No decimal rendering or string allocation per element.
+         let seen = seen_numbers.unwrap()
+-        !seen.insert_and_check(number)
++        !seen.add_and_check(number)
+       } else {
+         let mut duplicate = false
+         // SAFETY (Core Array::unsafe_get): index is from the outer
+@@ -165,12 +167,12 @@
+   if evaluated is Some(marks) {
+     if prefix_valid {
+       for index in 0..<values.length().min(plan.prefix.length()) {
+-        marks.items.insert(index)
++        marks.items.add(index)
+       }
+     }
+     if items_valid && plan.items is Some(_) {
+       for index in plan.prefix.length()..<values.length() {
+-        marks.items.insert(index)
++        marks.items.add(index)
+       }
+     }
+   }
+--- a/evaluate_object.mbt
++++ b/evaluate_object.mbt
+@@ -82,7 +82,7 @@
+         }
+       }
+       if properties is Some(marks) {
+-        marks.properties.insert(name)
++        marks.properties.add(name)
+       }
+     }
+     for entry in plan.patterns {
+@@ -106,7 +106,7 @@
+           }
+         }
+         if patterns is Some(marks) {
+-          marks.properties.insert(name)
++          marks.properties.add(name)
+         }
+       }
+     }
+@@ -128,7 +128,7 @@
+         }
+       }
+       if additional is Some(marks) {
+-        marks.properties.insert(name)
++        marks.properties.add(name)
+       }
+     }
+     if plan.names is Some(schema) {
+--- a/dialect.mbt
++++ b/dialect.mbt
+@@ -230,7 +230,7 @@
+   if index.resolving_dialects.length() >= limit {
+     raise CompileError::DepthLimit(limit)
+   }
+-  index.resolving_dialects.insert(uri)
++  index.resolving_dialects.add(uri)
+   defer ignore(index.resolving_dialects.remove(uri))
+   let resource = load_resource(
+     index,
+@@ -280,7 +280,7 @@
+           "duplicate normalized vocabulary URI: " + vocabulary,
+         )
+       }
+-      seen.insert(vocabulary)
++      seen.add(vocabulary)
+       guard required is (True | False) else {
+         invalid_keyword(
+           path,
+@@ -295,7 +295,7 @@
+           }
+           core = true
+         }
+-        Some(family) => active.insert(family)
++        Some(family) => active.add(family)
+         None =>
+           if required is True {
+             raise UnsupportedVocabulary(dialect=uri, vocabulary~)
+@@ -348,7 +348,7 @@
+           if value is (True | False) &&
+             vocabulary_family(dialect_identifier(id)) is Some(family) &&
+             family != "core" {
+-            active.insert(family)
++            active.add(family)
+           }
+         }
+         return { uri, active, meta_slot: None, }
+--- a/resource.mbt
++++ b/resource.mbt
+@@ -127,7 +127,7 @@
+           base_uri.map(canonical_document_uri) == Some(identity) {
+           invalid_keyword("resources", "duplicate retrieval URI: " + identity)
+         }
+-        seen.insert(identity)
++        seen.add(identity)
+         ignore(add_document(index, entry, Some(identity), limit))
+       }
+     }
+--- a/evaluate.mbt
++++ b/evaluate.mbt
+@@ -17,10 +17,10 @@
+ fn merge_marks(into : EvaluationMarks?, source : EvaluationMarks?) -> Unit {
+   if into is Some(target) && source is Some(source) {
+     for name in source.properties {
+-      target.properties.insert(name)
++      target.properties.add(name)
+     }
+     for index in source.items {
+-      target.items.insert(index)
++      target.items.add(index)
+     }
+   }
+ }
+@@ -361,7 +361,7 @@
+       if valid {
+         if evaluated is Some(marks) {
+           for name, _ in fields {
+-            marks.properties.insert(name)
++            marks.properties.add(name)
+           }
+         }
+       } else {
+@@ -403,7 +403,7 @@
+       if valid {
+         if evaluated is Some(marks) {
+           for index in 0..<values.length() {
+-            marks.items.insert(index)
++            marks.items.add(index)
+           }
+         }
+       } else {
+--- a/format.mbt
++++ b/format.mbt
+@@ -65,6 +65,12 @@
+     "relative-json-pointer" => format_relative_json_pointer(value)
+     "regex" => format_regex(value)
+     "uuid" => format_uuid(value)
++    "a2ui-identifier" => {
++      let chars = value.iter().collect()
++      !chars.is_empty() &&
++      (chars[0] == '_' || @xid.is_xid_start(chars[0])) &&
++      chars[1:].iter().all(@xid.is_xid_continue)
++    }
+     _ => true
+   }
+ }
+--- a/moon.pkg
++++ b/moon.pkg
+@@ -6,5 +6,10 @@
+   "moonbitlang/core/string",
+   "moonbitlang/regexp",
+   "moonbit-community/unicode-data" @ucd,
++  "moonbit-community/unicode-data/xid",
+   "moonbit-community/unicode-idna" @idna,
+ }
++
++import {
++  "Delthin/moon_a2ui/internal/jsonschema" @json-schema,
++} for "test"

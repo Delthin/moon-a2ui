@@ -1,0 +1,10 @@
+import {
+  "Delthin/moon_a2ui/examples/scenarios",
+  "moonbitlang/core/json",
+}
+
+supported_targets = "js"
+
+options(
+  link: { "js": { "exports": [ "request" ], "format": "esm" } },
+)

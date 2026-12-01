@@ -1,0 +1,207 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "Delthin/moon_a2ui"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub let basic_catalog_id : String
+
+pub fn coerce_boolean(@json.Json) -> Bool
+
+// Errors
+#derive(@debug.Debug)
+pub(all) suberror ProtocolError {
+  Invalid(path~ : String, reason~ : String)
+  UnsupportedMessage(String)
+  StateError(String)
+  RuntimeError(code~ : String, reason~ : String)
+  CallFailed(id~ : String, code~ : String, message~ : String)
+}
+pub impl Show for ProtocolError
+
+// Types and methods
+pub struct Action {
+  name : String
+  surface_id : String
+  source_component_id : String
+  timestamp : String
+  // private fields
+}
+pub fn Action::context(Self) -> @json.Json
+pub fn Action::from_json(@json.Json) -> Self raise ProtocolError
+pub fn Action::parse(String) -> Self raise
+pub fn Action::to_json(Self) -> @json.Json
+
+pub struct AgentCapabilities {
+  accepts_inline_catalogs : Bool
+  // private fields
+}
+pub fn AgentCapabilities::from_json(@json.Json) -> Self raise ProtocolError
+pub fn AgentCapabilities::new(Array[String], accepts_inline_catalogs? : Bool) -> Self raise ProtocolError
+pub fn AgentCapabilities::supported_catalog_ids(Self) -> Array[String]
+pub fn AgentCapabilities::to_json(Self) -> @json.Json
+
+pub(all) enum AgentMessage {
+  SurfaceUpdate(Message)
+  CallRenderer(FunctionCall)
+  AgentFunctionResponse(FunctionResponse)
+}
+pub fn AgentMessage::call_renderer(String, @json.Json, surface_id? : String) -> Self raise ProtocolError
+pub fn AgentMessage::from_json(@json.Json) -> Self raise ProtocolError
+pub fn AgentMessage::parse(String) -> Self raise
+pub fn AgentMessage::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Caller {
+  Renderer
+  Agent
+}
+
+pub struct Catalog {
+  id : String
+  // private fields
+}
+pub fn Catalog::basic() -> Self raise ProtocolError
+pub fn Catalog::from_json(@json.Json) -> Self raise ProtocolError
+pub fn Catalog::to_json(Self) -> @json.Json
+
+pub struct CatalogRegistry {
+  // private fields
+}
+pub fn CatalogRegistry::add(Self, Catalog) -> Unit raise ProtocolError
+pub fn CatalogRegistry::basic() -> Self raise ProtocolError
+pub fn CatalogRegistry::capabilities(Self, inline_catalogs? : Bool) -> @json.Json
+pub fn CatalogRegistry::negotiate(Self, AgentCapabilities, @json.Json) -> Array[String] raise ProtocolError
+pub fn CatalogRegistry::new(Array[Catalog]) -> Self raise ProtocolError
+pub fn CatalogRegistry::validate_call(Self, @json.Json, catalog_id~ : String, caller? : Caller) -> Unit raise ProtocolError
+pub fn CatalogRegistry::validate_component(Self, Component, catalog_id~ : String) -> Unit raise ProtocolError
+
+pub struct Component {
+  // private fields
+}
+pub fn Component::from_json(@json.Json) -> Self raise ProtocolError
+pub fn Component::new(String, String, properties~ : @json.Json) -> Self raise ProtocolError
+pub fn Component::to_json(Self) -> @json.Json
+
+pub(all) enum Evaluation {
+  Ready(@json.Json)
+  Pending(String)
+  Failed(code~ : String, message~ : String)
+}
+
+pub(all) struct EvaluationContext {
+  surface_id : String?
+  catalog_id : String
+  scope : String
+  index : Int32?
+  caller : Caller
+  user_activation : Bool
+  imperative : Bool
+  allow_remote : Bool
+  operation_id : String?
+}
+pub fn EvaluationContext::root(String, catalog_id? : String, user_activation? : Bool) -> Self
+
+pub struct FunctionCall {
+  id : String
+  surface_id : String?
+  // private fields
+}
+pub fn FunctionCall::expression(Self) -> @json.Json
+
+pub struct FunctionResponse {
+  id : String
+  // private fields
+}
+pub fn FunctionResponse::error(Self) -> @json.Json?
+pub fn FunctionResponse::failure(String, String, String) -> Self raise ProtocolError
+pub fn FunctionResponse::success(String, @json.Json) -> Self raise ProtocolError
+pub fn FunctionResponse::value(Self) -> @json.Json?
+
+pub struct Message {
+  // private fields
+}
+pub fn Message::create_surface(String, catalog_id~ : String, components~ : Array[Component], data_model~ : @json.Json) -> Self raise ProtocolError
+pub fn Message::delete_surface(String) -> Self raise ProtocolError
+pub fn Message::from_json(@json.Json) -> Self raise ProtocolError
+pub fn Message::kind(Self) -> String
+pub fn Message::parse(String) -> Self raise
+pub fn Message::surface_id(Self) -> String
+pub fn Message::to_json(Self) -> @json.Json
+pub fn Message::update_components(String, Array[Component]) -> Self raise ProtocolError
+pub fn Message::update_data(String, @json.Json, path? : String) -> Self raise ProtocolError
+
+pub struct MetadataChange {
+  surface_id : String
+  component_id : String?
+  previous : @json.Json
+  current : @json.Json
+}
+
+pub struct RendererError {
+  code : String
+  message : String
+  // private fields
+}
+pub fn RendererError::new(String, String, surface_id? : String, function_call_id? : String, path? : String) -> Self raise ProtocolError
+
+pub(all) enum RendererMessage {
+  UserAction(Action)
+  CallAgent(FunctionCall)
+  RendererFunctionResponse(FunctionResponse)
+  Error(RendererError)
+}
+pub fn RendererMessage::call_agent(String, String, @json.Json) -> Self raise ProtocolError
+pub fn RendererMessage::from_json(@json.Json) -> Self raise ProtocolError
+pub fn RendererMessage::parse(String) -> Self raise
+pub fn RendererMessage::to_json(Self) -> @json.Json
+
+pub struct Runtime {
+  // private fields
+}
+pub fn Runtime::activate(Self, String, String, String, metadata? : @json.Json, scope? : String, index? : Int32) -> RendererMessage? raise ProtocolError
+pub fn Runtime::apply(Self, Message) -> Unit raise ProtocolError
+pub fn Runtime::begin_renderer_call(Self, String, @json.Json, surface_id? : String) -> AgentMessage raise ProtocolError
+pub fn Runtime::cancel_call(Self, String, String) -> Unit raise ProtocolError
+pub fn Runtime::check(Self, Array[@json.Json], EvaluationContext) -> Array[@json.Json] raise ProtocolError
+pub fn Runtime::component_properties(Self, String, String, scope? : String, index? : Int32) -> @json.Json raise ProtocolError
+pub fn Runtime::drain_messages(Self) -> Array[RendererMessage]
+pub fn Runtime::evaluate(Self, @json.Json, EvaluationContext) -> @json.Json raise ProtocolError
+pub fn Runtime::handle_agent_call(Self, RendererMessage) -> AgentMessage raise ProtocolError
+pub fn Runtime::new(catalogs? : CatalogRegistry) -> Self raise ProtocolError
+pub fn Runtime::receive_agent(Self, AgentMessage) -> Array[RendererMessage] raise ProtocolError
+pub fn Runtime::receive_renderer_response(Self, RendererMessage) -> Unit raise ProtocolError
+pub fn Runtime::register_function(Self, String, String, (@json.Json, EvaluationContext) -> @json.Json raise) -> Unit raise ProtocolError
+pub fn Runtime::renderer_data_model(Self, String) -> @json.Json? raise ProtocolError
+pub fn Runtime::resolve(Self, @json.Json, EvaluationContext) -> Evaluation
+pub fn Runtime::response(Self, String) -> FunctionResponse?
+pub fn Runtime::snapshot(Self, String) -> @json.Json?
+pub fn Runtime::take_response(Self, String) -> FunctionResponse?
+pub fn Runtime::template_contexts(Self, EvaluationContext, String) -> Array[EvaluationContext] raise ProtocolError
+pub fn Runtime::unwatch(Self, Int32) -> Unit
+pub fn Runtime::validate_complete(Self, String) -> Unit raise ProtocolError
+pub fn Runtime::watch_component(Self, String, String, (@json.Json?) -> Unit, scope? : String, index? : Int32) -> Int32 raise ProtocolError
+pub fn Runtime::write_binding(Self, EvaluationContext, @json.Json, @json.Json) -> Unit raise ProtocolError
+
+pub struct SurfaceStore {
+  // private fields
+}
+pub fn SurfaceStore::apply(Self, Message) -> Unit raise ProtocolError
+pub fn SurfaceStore::data_at(Self, String, String) -> @json.Json? raise ProtocolError
+pub fn SurfaceStore::metadata(Self, String, component_id? : String) -> @json.Json raise ProtocolError
+pub fn SurfaceStore::new(catalogs? : CatalogRegistry) -> Self
+pub fn SurfaceStore::on_metadata_changed(Self, (MetadataChange) -> Unit) -> Int32
+pub fn SurfaceStore::remove_extension(Self, String, String, component_id? : String) -> Unit raise ProtocolError
+pub fn SurfaceStore::remove_metadata_listener(Self, Int32) -> Unit
+pub fn SurfaceStore::renderer_data_model(Self, String) -> @json.Json? raise ProtocolError
+pub fn SurfaceStore::set_extension(Self, String, String, @json.Json, component_id? : String) -> Unit raise ProtocolError
+pub fn SurfaceStore::set_metadata(Self, String, @json.Json, component_id? : String) -> Unit raise ProtocolError
+pub fn SurfaceStore::snapshot(Self, String) -> @json.Json?
+pub fn SurfaceStore::validate_complete(Self, String) -> Unit raise ProtocolError
+
+// Type aliases
+
+// Traits

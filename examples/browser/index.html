@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Moon A2UI · 场景演示</title>
+  <style>
+    :root { color-scheme: light; font: 16px/1.65 system-ui,sans-serif; color: #18231d; background: #f6f8f5; --a2ui-color-primary: #216d49; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { max-width: 1120px; margin: 40px auto; padding: 0 28px; }
+    header { display: flex; justify-content: space-between; align-items: center; gap: 24px; }
+    h1 { font-size: 32px; letter-spacing: -.035em; margin: 0; }
+    h2 { font-size: 16px; margin: 0 0 12px; }
+    p { margin: 12px 0; }
+    button, select { font: inherit; }
+    select { padding: 8px 12px; border: 1px solid #aebbb2; border-radius: 6px; background: white; }
+    .intro { max-width: 720px; }
+    nav { display: flex; gap: 8px; margin: 28px 0 20px; border-bottom: 1px solid #d6ded7; }
+    nav button { padding: 10px 18px; background: transparent; border: 0; border-bottom: 3px solid transparent; cursor: pointer; color: inherit; }
+    nav button[aria-selected="true"] { color: #185736; border-bottom-color: #216d49; font-weight: 700; }
+    :focus-visible { outline: 3px solid #216d49; outline-offset: 3px; }
+    .workspace { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 32px; align-items: start; }
+    #surface { display: block; background: white; padding: 28px; border-radius: 10px; min-height: 340px; }
+    aside { padding-top: 16px; }
+    #history { padding-left: 20px; font-size: 14px; }
+    #history li { margin-bottom: 12px; }
+    #runtime-label { font-weight: 650; }
+    #status { min-height: 1.65em; color: #216d49; }
+    #status.error { color: #a02020; }
+    #timing { font-size: 14px; font-variant-numeric: tabular-nums; }
+    details { margin-top: 20px; }
+    summary { cursor: pointer; font-weight: 600; }
+    pre { overflow: auto; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; padding: 16px 0; }
+    @media(max-width:720px) { main { margin: 24px auto; padding: 0 18px; } header { align-items: start; flex-direction: column; gap: 16px; } .workspace { grid-template-columns: 1fr; gap: 16px; } #surface { padding: 18px; } nav button { padding: 10px 14px; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header><h1>Moon A2UI</h1><label>运行端 <select id="backend"><option value="js">JavaScript</option><option value="native">Native</option></select></label></header>
+    <p class="intro">同一套 MoonBit 逻辑生成界面、接收用户操作，再通过 A2UI 消息更新结果。你可以切换运行端，亲自完成下面三个场景。</p>
+    <nav role="tablist" aria-label="演示场景"><button role="tab" data-scenario="form" aria-selected="true">信息填写</button><button role="tab" data-scenario="plans" aria-selected="false">方案选择</button><button role="tab" data-scenario="tasks" aria-selected="false">任务跟踪</button></nav>
+    <div class="workspace">
+      <section aria-label="交互界面"><a2ui-surface id="surface"></a2ui-surface><p id="status" role="status" aria-live="polite"></p></section>
+      <aside><h2 id="runtime-label"></h2><p id="timing"></p><h2>交互记录</h2><ol id="history"></ol></aside>
+    </div>
+    <details><summary>查看 A2UI 消息与状态</summary><pre id="trace"></pre></details>
+  </main>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

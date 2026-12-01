@@ -1,0 +1,34 @@
+----
+import {
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/core/string",
+}
+----
+
+async fn main {
+  let args = @env.args()
+  guard args.length() == 1 || args.length() == 4 else {
+    fail("usage: moon run scripts/benchmark.mbtx [ITERATIONS WARMUP SAMPLES]")
+  }
+  let counts = if args.length() == 4 {
+    [args[1], args[2], args[3]]
+  } else {
+    ["3000", "300", "5"]
+  }
+  for count in counts {
+    guard @string.parse_int(count) > 0 else { fail("counts must be positive") }
+  }
+  println("Environment")
+  @shell.Cmd("uname", ["-a"]).run()
+  @shell.Cmd("node", ["--version"]).run()
+  @shell.Cmd("moon", ["version", "--all"]).run()
+  println("Counts: iterations=" + counts[0] + " warmup=" + counts[1] + " samples=" + counts[2])
+  println("MoonBit native (release)")
+  @shell.Cmd("moon", ["run", "--target", "native", "--release", "bench", "--", ..counts]).run()
+  println("MoonBit JavaScript / Node (release)")
+  @shell.Cmd("moon", ["run", "--target", "js", "--release", "bench", "--", ..counts]).run()
+  println("Official @a2ui/web_core 0.16.1 / Node")
+  @shell.Cmd("node", ["bench/official.mjs", ..counts]).run()
+}
