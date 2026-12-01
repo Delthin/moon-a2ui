@@ -36,7 +36,8 @@ test "official basic catalog checks component properties and Unicode metadata" {
       catalog_id=@a2ui.basic_catalog_id,
     )
   catch {
-    _ => ()
+    @a2ui.Invalid(path~, ..) => assert_eq(path, "/variant")
+    _ => fail("expected a field-specific schema error")
   } noraise {
     _ => fail("invalid variant accepted")
   }

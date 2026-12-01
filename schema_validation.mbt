@@ -148,6 +148,7 @@ fn check_schema(
       raise Invalid(path=errors[0].instance_path, reason=errors[0].message)
     }
   } catch {
+    Invalid(path~, reason~) => raise Invalid(path~, reason~)
     error => raise Invalid(path="", reason=(error : Error).to_string())
   }
 }
