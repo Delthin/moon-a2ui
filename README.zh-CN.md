@@ -14,7 +14,7 @@ moon add Delthin/moon_a2ui@0.1.0
 
 在应用的 `moon.pkg` 中导入根包：
 
-```moonbit
+```text
 import { "Delthin/moon_a2ui" @a2ui }
 ```
 

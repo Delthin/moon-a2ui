@@ -14,7 +14,7 @@ moon add Delthin/moon_a2ui@0.1.0
 
 Import the root package in your application’s `moon.pkg`:
 
-```moonbit
+```text
 import { "Delthin/moon_a2ui" @a2ui }
 ```
 

@@ -37,6 +37,16 @@ jobs:
       - run: moon fmt --check
       - run: moon test --target native
       - run: moon test --target js
+      - name: Fetch pinned A2UI fixtures
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: a2ui-project/a2ui
+          ref: 780bb6f0803d90a237d47e9bf733d3389680968f
+          path: _build/upstream
+          sparse-checkout: specification/v1_0/test
+          persist-credentials: false
+      - name: Check official protocol fixtures
+        run: moon run scripts/check-conformance.mbtx _build/upstream/specification/v1_0/test/cases _build/conformance-results.json
       - name: Verify generated public interfaces
         run: |
           moon info --target native
@@ -58,6 +68,7 @@ jobs:
           name: moon-a2ui-sdk-and-examples
           path: |
             _build/verified-sdk/*.zip
+            _build/conformance-results.json
             _build/native/release/build/examples/native/native.exe
             examples/browser/dist/
           if-no-files-found: error
