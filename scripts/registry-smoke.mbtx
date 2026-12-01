@@ -1,0 +1,47 @@
+----
+import {
+  "moonbitlang/async@0.22.5",
+  "moonbitlang/async@0.22.5/fs",
+  "moonbitlang/async@0.22.5/process",
+  "moonbitlang/core/env",
+}
+----
+
+async fn main {
+  guard @env.args() is [_, version] else { fail("Usage: moon run --target native scripts/registry-smoke.mbtx VERSION") }
+  guard @env.get_env_var("MOON_HOME") is Some(installed) else { fail("Set MOON_HOME to the installed toolchain") }
+  let base = @fs.realpath(@env.get_env_var("TMPDIR").unwrap_or("/tmp"))
+  let (status, output) = @process.collect_stdout("mktemp", ["-d", base + "/moon-a2ui-registry-XXXXXX"])
+  guard status == 0 else { fail("temporary workspace creation failed") }
+  let temp = @fs.realpath(output.text().trim().to_owned())
+  guard temp.has_prefix(base + "/moon-a2ui-registry-") else { fail("unexpected temporary directory") }
+  defer @fs.rmdir(temp, recursive=true)
+  let home = temp + "/home"
+  let toolchain = temp + "/toolchain"
+  @fs.mkdir(home)
+  @fs.mkdir(toolchain)
+  for directory in ["bin", "lib"] {
+    guard @process.run("ln", ["-s", installed + "/" + directory, toolchain + "/" + directory]) == 0 else { fail("toolchain setup failed") }
+  }
+  let environment = {"HOME": home, "MOON_HOME": toolchain}
+  let (identity_status, identity) = @process.collect_output_merged("moon", ["whoami"], extra_env=environment)
+  guard identity_status != 0 || identity.text().contains("Not logged in") else { fail("isolated profile must not be authenticated") }
+  let consumer = temp + "/consumer"
+  @fs.mkdir(consumer + "/src", recursive=true)
+  @fs.write_file(consumer + "/moon.mod", "name = \"smoke/registry\"\nsource = \"src\"\n")
+  @fs.write_file(consumer + "/src/moon.pkg", "import { \"Delthin/moon_a2ui\" @a2ui }\npkgtype(kind: \"executable\")\n")
+  @fs.write_file(consumer + "/src/main.mbt", (
+    #|fn main raise {
+    #|  let runtime = @a2ui.Runtime::new()
+    #|  runtime.apply(@a2ui.Message::create_surface("form", catalog_id=@a2ui.basic_catalog_id, components=[@a2ui.Component::new("root", "Text", properties={"text": {"@path": "/name"}})], data_model={"name": "Hello"}))
+    #|  runtime.write_binding(@a2ui.EvaluationContext::root("form"), {"@path": "/name"}, "Registry install")
+    #|  assert_true(runtime.component_properties("form", "root") == ({"text": "Registry install"} : Json))
+    #|  println("Published SDK consumer passed")
+    #|}
+  ))
+  guard @process.run("moon", ["add", "Delthin/moon_a2ui@" + version], cwd=consumer, extra_env=environment) == 0 else { fail("public registry installation failed") }
+  for target in ["native", "js"] {
+    guard @process.run("moon", ["run", "src", "--target", target], cwd=consumer, extra_env=environment) == 0 else { fail("published consumer failed: " + target) }
+  }
+  println("PASS: unauthenticated clean registry install of Delthin/moon_a2ui@" + version)
+}

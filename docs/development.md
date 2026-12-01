@@ -17,6 +17,16 @@ moon run --target native scripts/sdk-smoke.mbtx
 
 The SDK smoke script packages the module, extracts it into a separate workspace and executes independent Native and JavaScript consumers. It writes the verified archive under `_build/verified-sdk`. Set `TMPDIR` when a particular temporary-storage location is required.
 
+## Verify a published module
+
+After publishing, run an independent consumer against the public registry:
+
+```sh
+moon run --target native scripts/registry-smoke.mbtx 0.1.0
+```
+
+The script uses an empty home and package cache, confirms that the isolated profile is not authenticated, installs the requested version from Mooncakes and runs Native and JavaScript consumers. It removes its temporary workspace when finished. `MOON_HOME` must point to the installed toolchain.
+
 ## Reproduce the performance comparison
 
 Install the browser example's locked dependencies first, then run from the repository root:
