@@ -93,7 +93,15 @@ fn Runtime::run_action(
     }
     error => {
       self.finish_action(execution)
-      raise error
+      Some(
+        Error(
+          RendererError::new(
+            "EXECUTION_ERROR",
+            (error : Error).to_string(),
+            surface_id=execution.surface_id,
+          ),
+        ),
+      )
     }
   }
 }

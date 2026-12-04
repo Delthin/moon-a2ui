@@ -1,10 +1,16 @@
-# Build and maintain Moon A2UI
+# Development & Maintenance Guide
 
-Use the pinned MoonBit compiler listed in the README and Node.js 25.9.0 for the browser example and TypeScript benchmark. The packaging smoke command uses Unix `mktemp` and `unzip`. Core protocol and state behavior must remain shared between Native and JavaScript.
+Core protocol parsing, validation, and state behavior must remain shared between the `native` and `js` targets.
 
-## Check a change
+## Prerequisites & Toolchains
 
-Run the smallest relevant package or test file while developing. Before packaging, run the standard checks:
+- **MoonBit:** Locally tested with `moon 0.1.20261117` (`moonc v0.10.21+06da1ed44`); CI runs `1.0.0-rc1+3c0520448` (`moon 0.1.20261126`). If using a pinned toolchain installation, set `MOON_HOME` to its root and prepend `$MOON_HOME/bin` to `PATH`.
+- **Node.js:** `25.9.0` (used by `examples/browser` and the TypeScript reference benchmark).
+- **Unix tools:** `mktemp`, `unzip`, `curl`, and `patch` (used by packaging, demo verification, and schema-maintenance scripts).
+
+## Standard Checks
+
+Run targeted package tests while iterating, then run the full check sequence from the repository root before packaging:
 
 ```sh
 moon fmt --check
@@ -15,44 +21,58 @@ moon info --target js
 moon run --target native scripts/sdk-smoke.mbtx
 ```
 
-The SDK smoke script packages the module, extracts it into a separate workspace and executes independent Native and JavaScript consumers. It writes the verified archive under `_build/verified-sdk`. Set `TMPDIR` when a particular temporary-storage location is required.
-
-With the local Native service running, check its business-error response and recovery:
+With the local Native service (`./_build/native/release/build/examples/native/native.exe`) running on `127.0.0.1:4180`, verify business error handling and recovery:
 
 ```sh
 moon run --target native scripts/check-native-demo.mbtx
 ```
 
-## Verify a published module
+## Automation Scripts
 
-After publishing, run an independent consumer against the public registry:
+| Script | Arguments | Purpose & Requirements |
+| --- | --- | --- |
+| `scripts/sdk-smoke.mbtx` | *(none)* | Packages module to `_build/verified-sdk`, extracts into a temp dir (respects `TMPDIR`), and runs independent Native & JS consumers; requires `mktemp` and `unzip` |
+| `scripts/registry-smoke.mbtx` | `<VERSION>` | Verifies unauthenticated `moon add Delthin/moon_a2ui@<VERSION>` in an isolated `HOME` on Native & JS; requires `MOON_HOME` |
+| `scripts/check-native-demo.mbtx` | *(none)* | Checks `400` business-error formatting and recovery against `http://127.0.0.1:4180/api`; requires running `native.exe` and `curl` |
+| `scripts/benchmark.mbtx` | `[ITERATIONS WARMUP SAMPLES]` | Runs Native, MoonBit JS, and `@a2ui/web_core 0.16.1` benchmarks (defaults: `3000 300 5`) |
+| `scripts/check-conformance.mbtx` | `<CASES_DIR> <RESULTS_JSON>` | Runs `conformance` on pinned official A2UI 1.0 fixtures and writes a JSON report |
+| `scripts/embed-schemas.mbtx` | `<UPSTREAM_ROOT> <OUTPUT_FILE>` | Regenerates embedded verbatim schemas and the Basic Catalog from a pinned A2UI checkout |
+| `scripts/vendor-schema.mbtx` | `<SOURCE_DIR> <DEST_DIR> <ABS_PATCH>` | Reproduces `internal/jsonschema` runtime files from `colmugx/json-schema` using `patch` |
 
-```sh
-moon run --target native scripts/registry-smoke.mbtx 0.1.1
-```
+## Official Protocol Fixture Check
 
-The script uses an empty home and package cache, confirms that the isolated profile is not authenticated, installs the requested version from Mooncakes and runs Native and JavaScript consumers. It removes its temporary workspace when finished. `MOON_HOME` must point to the installed toolchain.
-
-## Reproduce the performance comparison
-
-Install the browser example's locked dependencies first, then run from the repository root:
-
-```sh
-moon run scripts/benchmark.mbtx 30000 10000 7
-```
-
-Arguments are measured iterations, warm-up iterations and sample count. Native and JavaScript run the same MoonBit program; the reference program uses the public `@a2ui/web_core/v1_0` interface. Both paths parse the same JSON strings, apply the same state changes, reject an invalid component and verify the final state. Data updates and component replacement are measured separately. Keep the machine free of concurrent builds during sampling and retain every sample.
-
-## Check the pinned official cases
-
-Use the A2UI source revision linked in the README. Supply its `specification/v1_0/test/cases` directory and an output path:
+Check out the pinned A2UI commit linked in the [README](../README.md#source-and-license), then pass its `specification/v1_0/test/cases` directory and an output report path:
 
 ```sh
 moon run scripts/check-conformance.mbtx /path/to/a2ui/specification/v1_0/test/cases /path/to/results.json
 ```
 
-The runner uses public message and catalog APIs. For the official RPC fixture groups, it registers the testing catalog under the Basic catalog ID used by those fixtures, matching the upstream test catalog alias. It does not rewrite messages or expected results. A mismatch or an unsupported case produces a nonzero exit status.
+Scope of `conformance`:
+- Validates four official JSON schema groups (`agent_to_renderer.json`, `renderer_to_agent.json`, `catalog_definition.json`, `agent_capabilities.json`) plus `contact_form_example.jsonl`.
+- Checks component definitions and directional function calls (`Caller::Agent` vs `Caller::Renderer`) against the Basic Catalog; for the official RPC fixture groups, it aliases `testing_catalog.json` to `basic_catalog_id` without modifying test inputs or expected validity.
+- Exits nonzero on any mismatch or unsupported schema group.
 
-## Refresh upstream definitions
+## Reproduce the Performance Comparison
 
-`scripts/embed-schemas.mbtx` embeds protocol schemas and the Basic catalog from a pinned A2UI checkout. Keep upstream notices when refreshing them. `internal/jsonschema/README.md` describes the separate vendored validator and its reproducible patch. Update dependency versions and behavioral checks together rather than editing downloaded package caches.
+Install locked dependencies in `examples/browser` (`npm ci`) first, then run from the repository root:
+
+```sh
+moon run scripts/benchmark.mbtx 30000 10000 7
+```
+
+Arguments specify measured iterations, warm-up iterations, and sample count. MoonBit Native, MoonBit JavaScript, and the TypeScript reference (`bench/official.mjs` using `@a2ui/web_core 0.16.1`) parse the same JSON strings, apply the same data updates and component replacements on a two-node surface, reject an invalid component, and verify final state. Avoid concurrent builds during sampling and record all samples.
+
+## Verify a Published Module
+
+After publishing a release to Mooncakes, verify clean installation in an unauthenticated profile:
+
+```sh
+MOON_HOME=/path/to/moonbit-toolchain moon run --target native scripts/registry-smoke.mbtx 0.1.2
+```
+
+The script verifies `moon whoami` is unauthenticated inside a temporary `HOME`, installs the requested version from Mooncakes, executes Native and JavaScript consumers, and cleans up the temporary workspace.
+
+## Refresh Upstream Definitions
+
+- `scripts/embed-schemas.mbtx` refreshes `schemas_generated.mbt` from a pinned A2UI checkout while preserving upstream copyright headers and [NOTICE](../NOTICE) attributions.
+- [internal/jsonschema/README.md](../internal/jsonschema/README.md) documents the vendored JSON Schema validator and how to replay `vendor.patch`. Update behavioral checks whenever updating upstream sources rather than editing downloaded `.mooncakes` caches.

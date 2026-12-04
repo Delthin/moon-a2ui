@@ -217,6 +217,59 @@ test "concurrent actions sharing a remote check both resume" {
 }
 
 ///|
+test "one resumed action failure does not discard other waiting actions" {
+  let runtime = @a2ui.Runtime::new()
+  runtime.apply(
+    @a2ui.Message::create_surface(
+      "shared",
+      catalog_id=@a2ui.basic_catalog_id,
+      components=[
+        @a2ui.Component::new("root", "Column", properties={
+          "children": ["failing", "good"],
+        }),
+        @a2ui.Component::new("failing", "Button", properties={
+          "child": "label",
+          "@checks": [{ "condition": { "@call": "approve" } }],
+          "action": { "functionCall": { "@call": "explode" } },
+        }),
+        @a2ui.Component::new("good", "Button", properties={
+          "child": "label",
+          "@checks": [{ "condition": { "@call": "approve" } }],
+          "action": { "event": { "name": "saved" } },
+        }),
+        @a2ui.Component::new("label", "Text", properties={ "text": "Go" }),
+      ],
+      data_model={},
+    ),
+  )
+  runtime.register_function(@a2ui.basic_catalog_id, "explode", (_, _) => {
+    fail("host failed")
+  })
+  guard runtime.activate("shared", "failing", "2026-12-04T09:00:00Z")
+    is Some(@a2ui.CallAgent(request)) else {
+    fail("missing shared check")
+  }
+  assert_true(
+    runtime.activate("shared", "good", "2026-12-04T09:00:00Z") is None,
+  )
+  let results = runtime.receive_agent(
+    @a2ui.AgentFunctionResponse(
+      @a2ui.FunctionResponse::success(request.id, true),
+    ),
+  )
+  guard results is [@a2ui.Error(error), @a2ui.UserAction(action)] else {
+    fail("both waiting actions must settle independently")
+  }
+  assert_eq(error.code, "EXECUTION_ERROR")
+  assert_true(
+    @a2ui.RendererMessage::Error(error).to_json()
+    is { "error": { "surfaceId": "shared", .. }, .. },
+  )
+  assert_eq(action.name, "saved")
+  assert_true(runtime.snapshot("shared") is Some(_))
+}
+
+///|
 test "property observers ignore metadata and receive data updates and deletion" {
   let runtime = @a2ui.Runtime::new()
   runtime.apply(
@@ -285,6 +338,50 @@ test "user activation is scoped to actions and checked before invoking a host ha
   } noraise {
     _ => fail("agent called renderer-only function")
   }
+}
+
+///|
+test "root object and array templates preserve escaped paths and input writes" {
+  let runtime = @a2ui.Runtime::new()
+  runtime.apply(
+    @a2ui.Message::create_surface(
+      "s",
+      catalog_id=@a2ui.basic_catalog_id,
+      components=[
+        @a2ui.Component::new("root", "Text", properties={ "text": "probe" }),
+      ],
+      data_model={ "a/b": { "name": "Alice" }, "~key": { "name": "Bob" } },
+    ),
+  )
+  let root = @a2ui.EvaluationContext::root("s")
+  let contexts = runtime.template_contexts(root, "/")
+  assert_eq(contexts.length(), 2)
+  for context in contexts {
+    let expected = if context.scope == "/a~1b" {
+      "Alice"
+    } else {
+      assert_eq(context.scope, "/~0key")
+      "Bob"
+    }
+    assert_true(
+      runtime.evaluate({ "@path": "name" }, context) == Json::string(expected),
+    )
+    runtime.write_binding(
+      context,
+      { "@path": "name" },
+      Json::string(expected + " updated"),
+    )
+    assert_true(
+      runtime.evaluate({ "@path": "name" }, context) ==
+      Json::string(expected + " updated"),
+    )
+  }
+  runtime.apply(@a2ui.Message::update_data("s", [{ "name": "first" }]))
+  let items = runtime.template_contexts(root, "/")
+  assert_eq(items[0].scope, "/0")
+  assert_true(
+    runtime.evaluate({ "@path": "name" }, items[0]) == ("first" : Json),
+  )
 }
 
 ///|

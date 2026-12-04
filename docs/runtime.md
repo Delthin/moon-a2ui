@@ -1,12 +1,33 @@
-# Integrate Moon A2UI with an agent or renderer
+# Runtime Integration Guide
 
-Moon A2UI owns protocol validation and state. Your application owns transport, authentication, business decisions and platform effects such as opening a URL. The browser example uses the official Lit renderer; a Native application can use the same MoonBit state and evaluation APIs with its own UI.
+Moon A2UI owns A2UI 1.0 protocol validation, surface state, expression evaluation, and bidirectional RPC correlation. Your application owns transport, authentication, business authorization, model integration, and platform side effects.
 
-## Receive messages and return updates
+For a quick overview and installation instructions, see the [README](../README.md).
 
-Use `AgentMessage::parse` for the full agent-to-renderer stream and `RendererMessage::parse` for the reverse direction. These distinguish state updates, actions, RPC calls, responses and errors. `Message` is the state-update type used by the construction helpers.
+## Choose an Entry Point
 
-```mbt
+| Use Case | Primary Types | What You Manage |
+| --- | --- | --- |
+| **Agent / state-only** | `Message`, `Action`, `SurfaceStore`, `CatalogRegistry` | Constructing surface updates, validating components/actions, and storing surface snapshots |
+| **Full reactive & RPC runtime** | `Runtime`, `AgentMessage`, `RendererMessage`, `EvaluationContext` | All of the above, plus `@path` bindings, property watchers, Basic/host functions, and bidirectional RPC |
+
+## Wire Message Families
+
+`AgentMessage::parse` and `RendererMessage::parse` decode the complete A2UI 1.0 wire stream (strictly requiring `"version": "1.0"`).
+
+| Direction | Wire Variant | MoonBit Representation |
+| --- | --- | --- |
+| **Agent → Renderer** | `createSurface`, `updateComponents`, `updateDataModel`, `deleteSurface` | `AgentMessage::SurfaceUpdate(Message)` |
+| **Agent → Renderer** | `callRendererFunction` | `AgentMessage::CallRenderer(FunctionCall)` |
+| **Agent → Renderer** | `agentFunctionResponse` | `AgentMessage::AgentFunctionResponse(FunctionResponse)` |
+| **Renderer → Agent** | `action` | `RendererMessage::UserAction(Action)` |
+| **Renderer → Agent** | `callAgentFunction` | `RendererMessage::CallAgent(FunctionCall)` |
+| **Renderer → Agent** | `rendererFunctionResponse` | `RendererMessage::RendererFunctionResponse(FunctionResponse)` |
+| **Renderer → Agent** | `error` | `RendererMessage::Error(RendererError)` |
+
+Process an incoming agent payload and forward any resulting messages (such as function responses or resumed actions):
+
+```moonbit
 let incoming = @a2ui.AgentMessage::parse(text)
 let outgoing = runtime.receive_agent(incoming)
 for message in outgoing {
@@ -14,52 +35,87 @@ for message in outgoing {
 }
 ```
 
-`receive_agent` applies updates and returns messages produced by function responses or resumed actions. Evaluations initiated directly through `resolve` can enqueue calls; send those with `drain_messages()`. A host acting as an agent can register handlers and pass an incoming `CallAgent` message to `handle_agent_call`.
+- Evaluations triggered directly via `resolve` can enqueue `callAgentFunction` messages; flush them with `runtime.drain_messages()`.
+- An agent host can register local handlers and pass an incoming `RendererMessage::CallAgent` to `runtime.handle_agent_call(msg)`, which returns an `AgentMessage` response.
 
-Surface changes are validated before committing. Component updates replace their entire definition, including metadata. Progressive messages may reference components that have not arrived yet; call `validate_complete(surface_id)` when the stream has converged. Cycles and incompatible parent/child relationships are rejected during updates.
+## Surface State, JSON Pointer & Graph Validation
 
-## Resolve values in the correct scope
+- **Atomic updates:** Both `SurfaceStore::apply` and `Runtime::apply` validate schema, catalog rules, and graph constraints before committing. Any failed update leaves existing state unchanged.
+- **Data replacement:** `updateDataModel` replaces the value at `path` rather than deep-merging objects. An explicit `Json::null()` deletes an object field, keeps an array slot `null`, or resets the root to `{}`.
+- **JSON Pointer paths:** Escapes `~0` (`~`) and `~1` (`/`) are supported; invalid escapes and prototype-related keys are rejected, and array growth stops at index `10,000`.
+- **Component replacement:** `updateComponents` replaces each named component definition completely, including clearing omitted metadata.
+- **Progressive streams:** Intermediate `updateComponents` messages may reference component IDs that arrive later. Call `validate_complete(surface_id)` once the stream converges to verify that the root exists and all referenced children have arrived. Cycles and disallowed parent/child compositions are rejected during updates.
 
-A binding such as `@path: /name` reads the surface root. A relative path such as `@path: name` reads the current template scope. `template_contexts` creates contexts for array or object entries; `@index` evaluates the entry index with an optional offset.
+## Dynamic Bindings, Scopes & Watchers
 
-```mbt
+- `{ "@path": "/name" }` reads from the surface root; a relative `{ "@path": "name" }` reads from the current template scope.
+- `runtime.template_contexts(context, path)` generates scoped contexts for array or object entries, where `{ "@index": ... }` evaluates the entry index with an optional offset.
+- Keys prefixed with `@@` escape literal keys starting with `@`. Unrecognized single-`@` directives are rejected.
+- `component_properties` resolves component properties and applies schema-directed Boolean coercion (`coerce_boolean`).
+- `watch_component` runs its callback whenever resolved properties change and passes `None` when the surface is deleted. Metadata-only changes do not trigger property watchers. Keep the returned listener ID and call `unwatch(id)` when the view is disposed.
+
+```moonbit
 let context = @a2ui.EvaluationContext::root("form")
 let value = runtime.evaluate({ "@path": "/name" }, context)
 runtime.write_binding(context, { "@path": "/name" }, "Ada")
 ```
 
-`component_properties` resolves a component's properties and applies schema-directed Boolean coercion. `watch_component` invokes its callback when those resolved values change and passes `None` when the surface is deleted. Keep the returned identifier and call `unwatch` when the view is disposed. Metadata-only changes do not trigger a property callback.
+Returned snapshots and metadata values are owned copies rather than mutable references into the store.
 
-Keys beginning with `@@` represent literal keys beginning with `@`. An unrecognized single-`@` directive is rejected. Snapshots and returned metadata are owned values rather than writable references into the state store.
+## Basic Functions & Host Handlers
 
-## Execute functions with explicit boundaries
+| Category | Functions | Notes |
+| --- | --- | --- |
+| **Validation** | `required`, `length`, `numeric`, `email`, `regex` | Return `{ "valid": Bool, ... }`; `regex` enforces the bounded A2UI safe subset |
+| **Logic** | `and`, `or`, `not` | Apply `coerce_boolean` rules |
+| **Formatting (`en-US`)** | `formatString`, `formatNumber`, `formatCurrency`, `formatDate`, `pluralize` | Follow pinned A2UI formatting and written-date rules |
+| **Platform** | `openUrl` | Requires a host-registered handler and `user_activation` |
 
-Basic functions include required, regex, length, numeric, email, the five formatting functions, and/or/not and openUrl. Formatting uses `en-US`; dates follow the fixed A2UI reference's written-date and string-conversion rules. The safe regex implementation supports A2UI's prescribed syntax and four static safety checks, with a 256-code-point pattern limit and a 4,096-code-point value limit. Counted repetitions are bounded at 65,535, matching the fixed reference parser.
+Register host or application functions per catalog ID and function name:
 
-Register platform or application functions by catalog and name:
-
-```mbt
+```moonbit
 runtime.register_function(catalog_id, "lookupAccount", (args, context) => {
   lookup_account(args, context)
 })
 ```
 
-Declarations control arguments, return types, allowed callers and user activation. `openUrl` requires a host handler and user activation. Checks and data bindings do not acquire activation merely because their enclosing code was called by a user event. The host should apply its actual platform permission policy inside the handler.
+Catalog function declarations enforce argument schemas, return types, allowed callers (`Caller::Renderer` / `Caller::Agent`), and user-activation rules. Checks and reactive data bindings do not acquire `user_activation` merely because surrounding code ran inside a user event. Your host handler should still enforce platform-specific permission policies (such as URL allowlists for `openUrl`).
 
-A renderer evaluation without a local implementation routes to the agent, including an undeclared function. An agent-originated renderer call must name a function in the renderer catalog. Catalog IDs identify registered definitions and are never fetched as URLs. A renderer-to-agent call can omit its catalog ID when the receiving runtime already knows the surface and its default catalog; otherwise, include the ID explicitly.
+## Bidirectional RPC & Resumable Actions
 
-`resolve` returns `Ready`, `Pending` or `Failed`. Send queued `callAgentFunction` messages, then feed responses to `receive_agent`. IDs correlate replies; duplicate replies and responses to deleted surfaces are rejected. Reactive calls can reuse settled results. `activate` starts a fresh action, waits for dependent calls and resumes it when responses arrive, without repeating a completed call inside that action. `cancel_call` settles an outstanding call with a cancellation error. Direct callers can inspect `response` or consume it with `take_response`.
+- **Renderer → Agent (`callAgentFunction`):**
+  - Calling `runtime.resolve(expr, context)` returns `Evaluation::Ready(Json)`, `Evaluation::Pending(call_id)`, or `Evaluation::Failed(code~, message~)`.
+  - Any renderer-side expression without a local implementation (including an undeclared function) routes to the agent as a `callAgentFunction` queued for `drain_messages()`. Feed replies back through `receive_agent`.
+  - A renderer-to-agent call may omit `catalogId` when the receiving runtime already knows the surface and its default catalog; otherwise specify `catalogId` explicitly.
+  - `runtime.activate(surface_id, component_id, timestamp, metadata?, scope?, index?)` starts an action, suspends on pending remote calls, and resumes every waiting action when a shared remote call settles—without repeating a call that already succeeded inside that action.
+  - `cancel_call(call_id, reason)` settles an outstanding call with a cancellation error; `response(call_id)` and `take_response(call_id)` inspect or consume settled replies.
+  - A local action execution failure returns `RendererMessage::Error` with `EXECUTION_ERROR` and its `surfaceId`; other actions waiting on the same RPC continue.
+- **Agent → Renderer (`callRendererFunction`):**
+  - `begin_renderer_call` validates and constructs an outgoing `AgentMessage::CallRenderer`; `receive_renderer_response` records the renderer reply.
+  - Agent-originated calls must name a function declared in the renderer catalog. Static nested calls are checked for catalog schemas, caller permissions, and activation requirements before any argument executes. Invalid calls return `INVALID_FUNCTION_CALL`; host execution failures and excessive argument nesting return `EXECUTION_ERROR`.
+- **Correlation:** `functionCallId` correlates replies; duplicate replies and replies targeting deleted surfaces are rejected. Reactive evaluations can reuse already-settled results.
 
-## Negotiate catalogs and keep metadata separate
+## Catalog Negotiation, Metadata & `sendDataModel`
 
-Create `AgentCapabilities` with supported catalog IDs and an explicit inline-catalog opt-in. `CatalogRegistry::capabilities` describes renderer support; `negotiate` checks advertised definitions and rejects conflicting or unconsented inline catalogs before registration.
+- Build `AgentCapabilities::new(catalog_ids, accepts_inline_catalogs?)`, advertise renderer capabilities via `CatalogRegistry::capabilities`, and run `CatalogRegistry::negotiate` to select supported catalogs while rejecting conflicting or unconsented inline catalogs before registration.
+- Catalog IDs are identifiers only and never trigger network fetches.
+- `SurfaceStore::metadata`, `set_metadata`, `set_extension`, `remove_extension`, `on_metadata_changed`, and `remove_metadata_listener` manage surface and component extensions (extension keys follow Unicode UAX #31 identifier rules; callbacks receive owned before/after values).
+- For surfaces created with `sendDataModel`, `renderer_data_model(surface_id)` returns the A2UI transport metadata payload; other surfaces return `None`. Attach this payload on your transport metadata channel—never insert it into `action.context()`.
 
-`SurfaceStore::metadata`, `set_metadata`, `set_extension` and `remove_extension` access surface or component extensions. `on_metadata_changed` provides owned before/after values; remove its listener when no longer needed. Unicode identifier rules apply to extension keys.
+## Error Handling & Protocol Bounds
 
-For surfaces created with `sendDataModel`, `renderer_data_model(surface_id)` returns the A2UI transport metadata payload. Other surfaces return `None`. Your transport decides how to attach this payload; it does not belong in action context.
+Decode untrusted JSON before mutating state. `ProtocolError` categorizes failures cleanly:
 
-## Handle invalid input
+| Variant | Meaning |
+| --- | --- |
+| `Invalid(path~, reason~)` | Schema, field, pointer, or syntax failure with the offending JSON pointer `path` |
+| `UnsupportedMessage(String)` | Unrecognized or unsupported message envelope kind |
+| `StateError(String)` | Invalid surface lifecycle, catalog state, or composition constraint |
+| `RuntimeError(code~, reason~)` | Expression evaluation, permission, or host-function runtime error |
+| `CallFailed(id~, code~, message~)` | Remote or cancelled function call failure correlated by `id` |
 
-Decode untrusted JSON before mutating state. `ProtocolError` distinguishes invalid fields, unsupported state-message kinds, invalid state transitions and runtime function failures. Applications must separately authorize user actions and validate business inputs such as identifiers, prices and permissions.
-
-Text decoding rejects duplicate keys and nesting beyond 64. Pointer traversal rejects invalid escapes and prototype-related keys; array growth stops at index 10,000. Expression evaluation and interpolation are bounded, and user-activation checks run before a host handler is invoked. Network request limits remain the transport's responsibility.
+Summary of hard bounds and defaults:
+- **JSON decoding:** Rejects duplicate keys, limits nesting depth to `64`, and preserves numeric literals in wire round-trips (`Double` is used for numeric Basic evaluation).
+- **Pointer & graph:** Array growth stops at index `10,000`; composition checks reject cycles and disallowed parent/child relationships.
+- **Safe regex:** Enforces A2UI syntax and 4 static safety checks, capping patterns at `256` code points, input strings at `4,096` code points, and counted repetitions at `65,535`.
+- **Out of scope:** Network request rate/size limits, authentication, and business authorization (prices, IDs, permissions) remain the host application's responsibility.

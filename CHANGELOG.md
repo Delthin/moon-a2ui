@@ -1,15 +1,29 @@
 # Changelog
 
+## 0.1.2
+
+### Fixed
+
+- Renderer RPC validates all static nested function permissions before evaluating arguments, rejects undeclared outgoing calls, and returns protocol-specific failure codes.
+- Root-level object and array templates resolve item bindings and input writes correctly, including escaped object keys.
+- A failed action reports an execution error without preventing other actions waiting on the same RPC from completing.
+
 ## 0.1.1
 
-- Concurrent actions that share a remote validation call now all resume when its response arrives.
-- Schema validation errors preserve their field paths, so callers can identify the invalid property.
-- Native and JavaScript examples display business validation messages consistently. Native connection failures explain how to start the local service.
-- Published versions include a tagged GitHub source archive and an independently installable Mooncakes package.
+### Fixed
+
+- Concurrent actions waiting on a shared remote validation call now all resume when its response arrives.
+- Schema validation errors preserve their field paths so callers can identify invalid properties.
+- Native and JavaScript examples surface business validation messages consistently, and Native connection failures explain how to start the local service.
+
+### Added
+
+- Published release includes a tagged GitHub source archive and an independently installable Mooncakes package (`Delthin/moon_a2ui@0.1.1`).
 
 ## 0.1.0
 
-- A2UI 1.0 agent and renderer messages, catalog validation, atomic surface state, JSON Pointer updates and metadata.
-- Dynamic bindings, Basic functions, scoped template indices, bidirectional function calls and resumable actions.
-- Shared Native and JavaScript examples for information collection, deployment selection and task progress.
-- Public browser demo, bilingual installation instructions and scenario walkthroughs.
+### Added
+
+- A2UI 1.0 agent and renderer messages, catalog validation, atomic surface state, JSON Pointer updates, and metadata extensions.
+- Dynamic bindings, Basic functions, scoped template indices, bidirectional function calls, and resumable actions.
+- Shared Native and JavaScript examples for form submission, deployment selection, and task progress, alongside the browser demo and documentation.

@@ -1,33 +1,50 @@
-# Run the three interactive scenarios
+# Interactive Scenarios Walkthrough
 
-Open the [browser demo](https://delthin.github.io/moon-a2ui/) to use JavaScript without installing a toolchain. To compare it with Native, start the local service and browser preview using the [README instructions](../README.md#try-native-and-javascript-execution), then choose a runtime in the page header.
+The [Live Demo](https://delthin.github.io/moon-a2ui/) executes the shared MoonBit scenarios in your browser via JavaScript. To compare **JavaScript** and **Native** side by side, follow the [local setup instructions](../README.md#interactive-demo) and switch runtimes from the header selector.
 
-The scenario implementation is MoonBit in both modes. It creates A2UI messages, receives the renderer's user action, validates business inputs and returns updates. The official Lit renderer handles the visible controls.
+Both runtimes execute the same `examples/scenarios` and `examples/form` MoonBit code to construct A2UI 1.0 messages, validate incoming actions, and emit updates; `@a2ui/lit` handles browser rendering. The interactive UI uses Simplified Chinese labels (glossed below), and no LLM endpoint or API key is needed.
 
-## Collect a project name
+## Scenarios at a Glance
 
-Choose **信息填写**, replace the project name with `智能客服助手`, then click **确认项目**. The same interface displays `已确认项目：智能客服助手`. Change the name and submit again to see the data binding and response update together.
+| Tab (English Gloss) | Surface ID | Key A2UI Features | Sample Input | Expected Result |
+| --- | --- | --- | --- | --- |
+| **信息填写** (Project Form) | `project-form` | `TextField` two-way `@path`, `Action` context, business validation error & recovery | `智能客服助手` | `已确认项目：智能客服助手` |
+| **方案选择** (Deployment Budget) | `plan_selector` | `ChoicePicker` + `Slider` bindings, full data-model update | `托管部署 · ¥199 / 实例`, `3` instances | `托管部署 · 3 个实例，月预算 ¥597` |
+| **任务跟踪** (Protocol Checks) | `validation_job` | Template `children` list, `@checks` button disabling, step-by-step updates | Click action button 3 times | `检查完成 · 3 / 3` |
 
-This flow is useful when an agent needs structured input before creating a support ticket, starting an onboarding task or configuring a workspace. The application can use the resolved action context rather than extracting a value from free-form conversation.
+## 1. Project Name Form (`信息填写`)
 
-## Compare a deployment budget
+1. Open the **信息填写** tab.
+2. Replace the project name (`项目名称`) with `智能客服助手` and click **确认项目**.
+3. The same surface updates `/result` in place to display `已确认项目：智能客服助手`.
+4. Submit an empty string to observe business-error handling: MoonBit rejects the empty input (`请输入项目名称`) while keeping the surface intact, and recovers cleanly once a valid name is submitted.
 
-Choose **方案选择**, select **托管部署 · ¥199 / 实例**, set **实例数量** to `3`, then click **计算预算**. The result is `托管部署 · 3 个实例，月预算 ¥597`. Switch the runtime and repeat: the backend changes while the input and calculation stay the same.
+This pattern fits structured intake flows (support tickets, workspace onboarding, guided setup) where structured action context replaces ad-hoc text extraction.
+
+## 2. Deployment Budget (`方案选择`)
+
+1. Open the **方案选择** tab.
+2. Select **托管部署 · ¥199 / 实例** (`managed`), move **实例数量** to `3`, and click **计算预算**.
+3. Both Native and JavaScript return `托管部署 · 3 个实例，月预算 ¥597` (`total: 597`).
 
 ![Native deployment calculation](images/native-plans.png)
 
-The displayed prices are example estimates. The flow demonstrates a configuration or quotation assistant: choices become structured action values, the application checks them, and the renderer displays the calculated result.
+Displayed unit prices (`¥0` / `¥89` / `¥199`) are example estimates illustrating structured configuration and quotation assistants.
 
-## Advance a task with actual checks
+## 3. Protocol Checks (`任务跟踪`)
 
-Choose **任务跟踪** and use its action button to advance the task. Each action executes the next check: message round-trip, invalid-component rejection, then cyclic-reference rejection. The interface adds the actual result and reaches `3/3` after the third check.
+1. Open the **任务跟踪** tab and click **开始检查** / **检查下一项** three times.
+2. Each click executes a real Moon A2UI core check and appends the outcome to the template list:
+   - Step 1: Message serialization and parsing round-trip (`消息往返：通过，字段和值保持一致。`).
+   - Step 2: Basic catalog validation rejecting an invalid `Text` variant (`目录约束：通过，无效组件属性已拦截。`).
+   - Step 3: `SurfaceStore` graph validation rejecting a cyclic `Column` parent/child reference (`引用完整性：通过，循环引用已拦截。`).
+3. After the third check, progress reaches `检查完成 · 3 / 3` and `/canRun` flips to `false`.
 
 ![JavaScript task results](images/js-tasks.png)
 
-This interaction is useful for diagnostics and guided workflows because the UI reports completed work rather than animating a timer. An application can replace these checks with its own work while keeping the same action-and-update pattern.
+## Inspecting Wire Messages & Local Endpoints
 
-## Inspect the messages
-
-Expand **查看 A2UI 消息与状态** to inspect the operations, returned A2UI messages and final state. The runtime label identifies where MoonBit executed. The recent-interaction timing includes browser or HTTP overhead; use the [benchmark command](development.md#reproduce-the-performance-comparison) for a controlled core comparison.
-
-The hosted page offers JavaScript execution. Native is available in the local preview with the service running at `127.0.0.1:4180`. Scenario changes reset the current example; inputs are demonstration data and are not saved as user accounts or projects.
+- Expand **查看 A2UI 消息与状态** at the bottom of the page to inspect every request, returned A2UI 1.0 message array, and final surface snapshot. The sidebar shows the active runtime and recent round-trip latency (which includes browser or HTTP overhead; use the [benchmark command](development.md#reproduce-the-performance-comparison) for isolated core timing).
+- In local preview (`http://127.0.0.1:4178`), appending `?backend=native` starts on the Native backend immediately, avoiding downloading the compiled MoonBit JS module until you switch to JavaScript.
+- The Native service (`examples/native`) listens on `127.0.0.1:4180` (`GET /health`, `POST /api`), allows only `127.0.0.1:4178` / `localhost:4178` origins, and bounds request bodies at 64 KiB and headers at 16 KiB.
+- Switching tabs resets the active scenario; inputs are ephemeral demonstration state and are not persisted.

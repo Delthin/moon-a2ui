@@ -279,6 +279,56 @@ pub fn Runtime::cancel_call(
 }
 
 ///|
+// Agent RPC arguments are expressions; renderer-to-agent arguments are opaque values.
+fn CatalogRegistry::validate_agent_calls(
+  self : CatalogRegistry,
+  value : Json,
+  catalog_id : String,
+  depth : Int32,
+) -> Unit raise ProtocolError {
+  guard depth < 100 else {
+    raise RuntimeError(
+      code="EXECUTION_ERROR",
+      reason="argument nesting exceeds 100",
+    )
+  }
+  match value {
+    { "@call": String(name), .. } => {
+      if name == "@index" {
+        raise RuntimeError(
+          code="EXECUTION_ERROR",
+          reason="@index requires a collection scope",
+        )
+      }
+      let fields = object(value, "/callFunction")
+      let id = if fields.get("catalogId") is Some(String(id)) {
+        id
+      } else {
+        catalog_id
+      }
+      self.validate_call(value, catalog_id=id, caller=Agent)
+      let definition = object(
+        self.get(id).function_definition(name),
+        "/function",
+      )
+      check_call_boundary(definition, name, Agent, false)
+      if fields.get("args") is Some(args) {
+        self.validate_agent_calls(args, id, depth + 2)
+      }
+    }
+    Object(fields) =>
+      for _, item in fields {
+        self.validate_agent_calls(item, catalog_id, depth + 1)
+      }
+    Array(items) =>
+      for item in items {
+        self.validate_agent_calls(item, catalog_id, depth + 1)
+      }
+    _ => ()
+  }
+}
+
+///|
 fn Runtime::execute_remote(
   self : Runtime,
   call : FunctionCall,
@@ -310,6 +360,9 @@ fn Runtime::execute_remote(
       abort("validated function name")
     }
     let catalog = self.catalogs.get(id)
+    if caller == Agent {
+      self.catalogs.validate_agent_calls(expression, id, 0)
+    }
     if !self.functions.contains((id, name)) &&
       !(id == basic_catalog_id &&
       catalog.function_schemas.contains(name) &&
@@ -332,25 +385,7 @@ fn Runtime::execute_remote(
     }
     let value = if caller == Renderer {
       let definition = object(catalog.function_definition(name), "/function")
-      let boundary = if definition.get("allowedCallers")
-        is Some(String(boundary)) {
-        boundary
-      } else {
-        "rendererOnly"
-      }
-      guard boundary != "agentOnly" else {
-        raise RuntimeError(
-          code="UNAUTHORIZED",
-          reason="renderer is not allowed to invoke function",
-        )
-      }
-      guard definition.get("requiresUserActivation") !=
-        Some(Json::boolean(true)) else {
-        raise RuntimeError(
-          code="UNAUTHORIZED",
-          reason="remote call has no trusted user activation",
-        )
-      }
+      check_call_boundary(definition, name, Renderer, false)
       let fields = object(expression, "/callFunction")
       let args = argument_defaults(
         fields.get("args").unwrap_or(Json::empty_object()),
@@ -372,10 +407,21 @@ fn Runtime::execute_remote(
     }
     FunctionResponse::success(call.id, value)
   } catch {
-    RuntimeError(code="NOT_IMPLEMENTED", reason~) =>
-      FunctionResponse::failure(call.id, "UNKNOWN_FUNCTION", reason)
-    RuntimeError(code~, reason~) =>
+    RuntimeError(code~, reason~) => {
+      let code = if caller == Agent {
+        match code {
+          "UNAUTHORIZED" | "UNKNOWN_FUNCTION" | "NOT_IMPLEMENTED" =>
+            "INVALID_FUNCTION_CALL"
+          "EXPRESSION_ERROR" => "EXECUTION_ERROR"
+          _ => code
+        }
+      } else if code == "NOT_IMPLEMENTED" {
+        "UNKNOWN_FUNCTION"
+      } else {
+        code
+      }
       FunctionResponse::failure(call.id, code, reason)
+    }
     error =>
       FunctionResponse::failure(
         call.id,
@@ -411,6 +457,7 @@ pub fn Runtime::begin_renderer_call(
   guard call is { "catalogId": String(catalog_id), "@call": String(name), .. } else {
     abort("validated renderer call")
   }
+  self.catalogs.validate_agent_calls(call, catalog_id, 0)
   let definition = object(
     self.catalogs.get(catalog_id).function_definition(name),
     "/function",

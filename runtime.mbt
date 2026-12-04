@@ -234,6 +234,34 @@ fn Runtime::evaluate_at(
 }
 
 ///|
+fn check_call_boundary(
+  definition : Map[String, Json],
+  name : String,
+  caller : Caller,
+  user_activation : Bool,
+) -> Unit raise ProtocolError {
+  let allowed = if definition.get("allowedCallers") is Some(String(allowed)) {
+    allowed
+  } else {
+    "rendererOnly"
+  }
+  guard (caller == Renderer && allowed != "agentOnly") ||
+    (caller == Agent && allowed != "rendererOnly") else {
+    raise RuntimeError(
+      code="UNAUTHORIZED",
+      reason="caller is not permitted for " + name,
+    )
+  }
+  if definition.get("requiresUserActivation") == Some(Json::boolean(true)) &&
+    !user_activation {
+    raise RuntimeError(
+      code="UNAUTHORIZED",
+      reason="function requires user activation",
+    )
+  }
+}
+
+///|
 fn Runtime::evaluate_call(
   self : Runtime,
   call : Json,
@@ -279,25 +307,7 @@ fn Runtime::evaluate_call(
   self.catalogs.validate_call(call, catalog_id=id, caller=context.caller)
   let catalog = self.catalogs.get(id)
   let definition = object(catalog.function_definition(name), "/function")
-  let allowed = if definition.get("allowedCallers") is Some(String(allowed)) {
-    allowed
-  } else {
-    "rendererOnly"
-  }
-  guard (context.caller == Renderer && allowed != "agentOnly") ||
-    (context.caller == Agent && allowed != "rendererOnly") else {
-    raise RuntimeError(
-      code="UNAUTHORIZED",
-      reason="caller is not permitted for " + name,
-    )
-  }
-  if definition.get("requiresUserActivation") == Some(Json::boolean(true)) &&
-    !context.user_activation {
-    raise RuntimeError(
-      code="UNAUTHORIZED",
-      reason="function requires user activation",
-    )
-  }
+  check_call_boundary(definition, name, context.caller, context.user_activation)
   let context = { ..context, catalog_id: id, }
   let resolved = self.evaluate_at(
     fields.get("args").unwrap_or(Json::empty_object()),
@@ -423,6 +433,7 @@ pub fn Runtime::template_contexts(
 ) -> Array[EvaluationContext] raise ProtocolError {
   let scope = scoped_path(context.scope, path)
   let value = self.evaluate({ "@path": Json::string(scope) }, context)
+  let scope = if scope == "/" { "" } else { scope }
   match value {
     Array(items) =>
       items.mapi((index, _) => {
