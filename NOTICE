@@ -14,6 +14,19 @@ The internal JSON Schema validator includes source from colmugx/json-schema
 0.2.0, Copyright 2026 colmugx, under Apache-2.0. Its license is in
 internal/jsonschema/LICENSE.
 Source: https://mooncakes.io/docs/colmugx/json-schema@0.2.0
+Local modifications are identified in each changed source file and reproduced
+by internal/jsonschema/vendor.patch.
+
+The JSON Schema Draft 2020-12 meta-schemas embedded in
+internal/jsonschema/builtin_metaschemas.mbt come from json-schema-org/json-schema-spec
+at revision add836e705c9a07434c467b6b90946ba45258a73.
+Copyright (c) 2022 JSON Schema Specification Authors.
+Upstream offers the source under the BSD-3-Clause or AFL-3.0 license; this
+distribution uses the BSD-3-Clause option. The upstream license text, including
+its copyright notice, conditions and disclaimer, is reproduced in
+internal/jsonschema/JSON-SCHEMA-LICENSE.
+Source: https://github.com/json-schema-org/json-schema-spec/tree/add836e705c9a07434c467b6b90946ba45258a73
+License: https://github.com/json-schema-org/json-schema-spec/blob/main/LICENSE
 
 The internal safe regex, interpolation and formatting code includes adaptations
 of A2UI reference source, Copyright 2024 Google LLC, under Apache-2.0.

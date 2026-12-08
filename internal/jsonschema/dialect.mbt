@@ -1,3 +1,5 @@
+// Modified by Delthin for Moon A2UI: Updates Set APIs used for dialect and vocabulary tracking.
+
 ///|
 priv struct Dialect {
   uri : String

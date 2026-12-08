@@ -1,3 +1,5 @@
+// Modified by Delthin for Moon A2UI: Updates Set APIs when merging evaluation marks.
+
 ///|
 priv struct EvaluationMarks {
   properties : Set[String]

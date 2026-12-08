@@ -1,4 +1,5 @@
-// Modified for MoonBit 0.1.20261117: Set::insert_and_check renamed to add_and_check.
+// Modified by Delthin for Moon A2UI: Updates Set::insert and
+// Set::insert_and_check to Set::add and Set::add_and_check.
 
 ///|
 fn evaluate_array(

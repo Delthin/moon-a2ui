@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.3
+
+### Fixed
+
+- Source distributions now include the complete upstream license for the embedded JSON Schema Draft 2020-12 meta-schemas and identify BSD-3-Clause as the selected license.
+- Modified vendored JSON Schema files carry file-level change notices, including the A2UI format-assertion changes.
+
 ## 0.1.2
 
 ### Fixed

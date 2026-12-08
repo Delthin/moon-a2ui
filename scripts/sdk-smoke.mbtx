@@ -25,6 +25,17 @@ async fn main {
   @fs.mkdir(source)
   guard @process.run("unzip", ["-q", publish + "/" + name, "-d", source]) == 0 else { fail("SDK extraction failed") }
   guard !@fs.readdir(source).contains("_build") else { fail("SDK contains build output") }
+  for path in ["LICENSE", "NOTICE", "internal/jsonschema/LICENSE", "internal/jsonschema/JSON-SCHEMA-LICENSE", "internal/formatting/UNICODE-LICENSE"] {
+    let expected = @fs.read_file(path).text()
+    guard !expected.is_empty() && @fs.read_file(source + "/" + path).text() == expected else { fail("SDK license missing or changed: " + path) }
+  }
+  let vendor_patch = @fs.read_file(source + "/internal/jsonschema/vendor.patch").text()
+  for line in vendor_patch.split("\n") {
+    if line.has_prefix("+++ b/") && (line.has_suffix(".mbt") || line.has_suffix("moon.pkg")) {
+      let path = "internal/jsonschema/" + line[6:].to_owned()
+      guard @fs.read_file(source + "/" + path).text().contains("Modified by Delthin for Moon A2UI:") else { fail("SDK modified file lacks a change notice: " + path) }
+    }
+  }
   let consumer = temp + "/consumer"
   @fs.mkdir(consumer + "/src", recursive=true)
   @fs.write_file(consumer + "/moon.mod",

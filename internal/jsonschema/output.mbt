@@ -1,3 +1,5 @@
+// Modified by Delthin for Moon A2UI: Reports x-a2ui-assert-format failures and updates Set APIs.
+
 // Copyright (c) 2026 colmugx
 // SPDX-License-Identifier: Apache-2.0
 

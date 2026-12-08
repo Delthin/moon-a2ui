@@ -1,3 +1,5 @@
+// Modified by Delthin for Moon A2UI: Compiles x-a2ui-assert-format and updates Set APIs.
+
 ///|
 /// Compile a schema once, optionally together with a registry of further
 /// schema documents (`resources`, keyed by the URI each document was supplied

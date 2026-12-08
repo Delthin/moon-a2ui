@@ -1,3 +1,5 @@
+// Modified by Delthin for Moon A2UI: Adds the private A2UI format-assertion rule.
+
 ///|
 priv enum ValueType {
   NullType

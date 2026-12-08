@@ -1,3 +1,5 @@
+// Modified by Delthin for Moon A2UI: Adds the a2ui-identifier format using Unicode XID properties.
+
 // Copyright (c) 2026 colmugx
 // SPDX-License-Identifier: Apache-2.0
 

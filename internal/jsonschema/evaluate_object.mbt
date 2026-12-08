@@ -1,3 +1,5 @@
+// Modified by Delthin for Moon A2UI: Updates Set APIs when recording evaluated object properties.
+
 ///|
 fn evaluate_object(
   program : Program,

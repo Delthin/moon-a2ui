@@ -4,7 +4,7 @@
 
 **Moon A2UI** 使用纯 MoonBit 实现 **A2UI 1.0** 协议核心与双向运行时。同一套代码可编译为 **Native** 与 **JavaScript**（`native` 与 `js` 目标），在不绑定特定 UI 框架、模型供应商或 npm 运行时的前提下，完成消息编解码、组件目录校验、界面状态管理、动态绑定求值与双向函数调用。
 
-[English](README.md) · [在线体验](https://delthin.github.io/moon-a2ui/) · [Mooncakes API](https://mooncakes.io/docs/Delthin/moon_a2ui@0.1.2) · [运行时指南 (EN)](docs/runtime.md) · [场景指南 (EN)](docs/scenarios.md) · [开发维护 (EN)](docs/development.md)
+[English](README.md) · [在线体验](https://delthin.github.io/moon-a2ui/) · [Mooncakes API](https://mooncakes.io/docs/Delthin/moon_a2ui@0.1.3) · [运行时指南 (EN)](docs/runtime.md) · [场景指南 (EN)](docs/scenarios.md) · [开发维护 (EN)](docs/development.md)
 
 ## 工作方式与边界
 
@@ -26,7 +26,7 @@
 | **宿主应用** | 传输协议、身份认证、业务授权校验、模型调用及平台副作用（如实现 `openUrl`） |
 | **A2UI 渲染器** | 按 A2UI 1.0 目录渲染可视化组件，并将用户动作与渲染端函数响应发回应用 |
 
-> **版本与目标说明：** 协议消息中的 `"version"` 固定为 `"1.0"`，独立于 SDK 包版本（`0.1.2`）。已验证的编译目标为 `native` 与 `js`。
+> **版本与目标说明：** 协议消息中的 `"version"` 固定为 `"1.0"`，独立于 SDK 包版本（`0.1.3`）。已验证的编译目标为 `native` 与 `js`。
 
 ## 安装
 
@@ -35,7 +35,7 @@
 在应用目录执行：
 
 ```sh
-moon add Delthin/moon_a2ui@0.1.2
+moon add Delthin/moon_a2ui@0.1.3
 ```
 
 在应用包的 `moon.pkg` 中导入根包：

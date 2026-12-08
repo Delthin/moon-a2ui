@@ -1,3 +1,5 @@
+// Modified by Delthin for Moon A2UI: Evaluates x-a2ui-assert-format during validation and union branch selection.
+
 ///|
 /// Validate without allocating a diagnostic array. Invalid JSON numbers and
 /// exhausted traversal budgets are errors, not ordinary validation failures.

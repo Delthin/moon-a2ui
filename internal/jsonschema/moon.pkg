@@ -1,3 +1,6 @@
+// Modified by Delthin for Moon A2UI: Adds the Unicode XID dependency
+// and a test-only self-import for upstream documentation examples.
+
 import {
   "moonbitlang/core/bigint",
   "moonbitlang/core/debug",

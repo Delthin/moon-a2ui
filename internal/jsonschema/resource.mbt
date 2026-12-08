@@ -1,3 +1,5 @@
+// Modified by Delthin for Moon A2UI: Updates Set APIs used to detect duplicate resource URIs.
+
 ///|
 /// One indexed source document: the compiled root document or a registry
 /// entry. `slots` maps the canonical escaped pointer of every position to its
