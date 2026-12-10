@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.4
+
+### Fixed
+
+- The browser demo includes license and copyright notices for its bundled dependencies.
+- Source packages include the notices for MoonBit runtime, regular expression, Unicode data, and simdutf dependencies.
+
 ## 0.1.3
 
 ### Fixed

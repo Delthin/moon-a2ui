@@ -25,7 +25,12 @@ async fn main {
   @fs.mkdir(source)
   guard @process.run("unzip", ["-q", publish + "/" + name, "-d", source]) == 0 else { fail("SDK extraction failed") }
   guard !@fs.readdir(source).contains("_build") else { fail("SDK contains build output") }
-  for path in ["LICENSE", "NOTICE", "internal/jsonschema/LICENSE", "internal/jsonschema/JSON-SCHEMA-LICENSE", "internal/formatting/UNICODE-LICENSE"] {
+  for
+    path in [
+      "LICENSE", "NOTICE", "MOONBIT-CORE-NOTICE", "MOONBIT-REGEXP-NOTICE", "SIMDUTF-LICENSE",
+      "UNICODE-DATA-LICENSE", "internal/jsonschema/LICENSE", "internal/jsonschema/JSON-SCHEMA-LICENSE",
+      "internal/formatting/UNICODE-LICENSE",
+    ] {
     let expected = @fs.read_file(path).text()
     guard !expected.is_empty() && @fs.read_file(source + "/" + path).text() == expected else { fail("SDK license missing or changed: " + path) }
   }

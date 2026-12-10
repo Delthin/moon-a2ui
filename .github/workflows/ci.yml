@@ -34,6 +34,10 @@ jobs:
           echo "$MOON_HOME/bin" >> "$GITHUB_PATH"
       - run: moon version --all
       - run: moon update
+      - name: Check bundled MoonBit notices
+        run: |
+          cmp MOONBIT-CORE-NOTICE "$MOON_HOME/lib/core/NOTICE"
+          cmp MOONBIT-REGEXP-NOTICE .mooncakes/moonbitlang/regexp/NOTICE
       - run: moon fmt --check
       - run: moon test --target native
       - run: moon test --target js
@@ -56,6 +60,8 @@ jobs:
       - run: moon build examples/browser --target js --release
       - run: npm ci --prefix examples/browser
       - run: npm run build --prefix examples/browser
+      - name: Verify browser distribution licenses
+        run: moon run --target native scripts/check-browser-licenses.mbtx
       - name: Verify extracted SDK in independent consumers
         run: moon run --target native scripts/sdk-smoke.mbtx
       - name: Upload browser demo
@@ -70,6 +76,16 @@ jobs:
             _build/verified-sdk/*.zip
             _build/conformance-results.json
             _build/native/release/build/examples/native/native.exe
+            LICENSE
+            NOTICE
+            MOONBIT-CORE-NOTICE
+            MOONBIT-REGEXP-NOTICE
+            SIMDUTF-LICENSE
+            UNICODE-DATA-LICENSE
+            internal/jsonschema/LICENSE
+            internal/jsonschema/JSON-SCHEMA-LICENSE
+            internal/jsonschema/vendor.patch
+            internal/formatting/UNICODE-LICENSE
             examples/browser/dist/
           if-no-files-found: error
   demo:

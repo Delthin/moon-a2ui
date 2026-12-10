@@ -1,0 +1,45 @@
+----
+import {
+  "moonbitlang/async@0.22.5",
+  "moonbitlang/async@0.22.5/fs",
+}
+----
+
+///|
+async fn main {
+  let browser = "examples/browser"
+  let dist = browser + "/dist"
+  let html = @fs.read_file(dist + "/index.html").text()
+  for
+    path in [
+      "LICENSE", "NOTICE", "MOONBIT-CORE-NOTICE", "MOONBIT-REGEXP-NOTICE", "SIMDUTF-LICENSE",
+      "UNICODE-DATA-LICENSE", "internal/formatting/UNICODE-LICENSE", "internal/jsonschema/LICENSE",
+      "internal/jsonschema/JSON-SCHEMA-LICENSE",
+    ] {
+    guard html.contains("./" + path) &&
+      @fs.read_file(dist + "/" + path).binary() == @fs.read_file(path).binary() else {
+      fail("Browser license link or file missing or changed: " + path)
+    }
+  }
+  let patch = "internal/jsonschema/vendor.patch"
+  guard @fs.read_file(dist + "/" + patch).binary() ==
+    @fs.read_file(patch).binary() else {
+    fail("Browser vendor modification notice missing or changed")
+  }
+  guard html.contains("./NPM-LICENSES.txt") else {
+    fail("Browser npm license link missing")
+  }
+  let npm_licenses = @fs.read_file(dist + "/NPM-LICENSES.txt").text()
+  for name in ["@a2ui/lit", "@a2ui/web_core", "zod"] {
+    let license = @fs.read_file(browser + "/node_modules/" + name + "/LICENSE")
+      .text()
+      .trim()
+      .to_owned()
+    guard !license.is_empty() &&
+      npm_licenses.contains(name + " ") &&
+      npm_licenses.contains(license) else {
+      fail("Browser npm license missing or incomplete: " + name)
+    }
+  }
+  println("PASS: browser distribution licenses and links")
+}
