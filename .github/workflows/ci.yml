@@ -34,12 +34,12 @@ jobs:
           echo "$MOON_HOME/bin" >> "$GITHUB_PATH"
       - run: moon version --all
       - run: moon update
+      - run: moon fmt --check
+      - run: moon test --target native
       - name: Check bundled MoonBit notices
         run: |
           cmp MOONBIT-CORE-NOTICE "$MOON_HOME/lib/core/NOTICE"
           cmp MOONBIT-REGEXP-NOTICE .mooncakes/moonbitlang/regexp/NOTICE
-      - run: moon fmt --check
-      - run: moon test --target native
       - run: moon test --target js
       - name: Fetch pinned A2UI fixtures
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
