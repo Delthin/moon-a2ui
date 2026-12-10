@@ -116,10 +116,10 @@ jobs:
       - name: Retrieve the verified source package
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name moon-a2ui-sdk-and-examples
+        run: gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name moon-a2ui-sdk-and-examples --dir "$RUNNER_TEMP/release-artifacts"
       - name: Create the versioned release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --draft --title "Moon A2UI $GITHUB_REF_NAME" --notes-file CHANGELOG.md "_build/verified-sdk/Delthin-moon_a2ui-${GITHUB_REF_NAME#v}.zip"
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --draft --title "Moon A2UI $GITHUB_REF_NAME" --notes-file CHANGELOG.md "$RUNNER_TEMP/release-artifacts/_build/verified-sdk/Delthin-moon_a2ui-${GITHUB_REF_NAME#v}.zip"
           gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft=false

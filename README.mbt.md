@@ -4,7 +4,7 @@
 
 **Moon A2UI** implements the **A2UI 1.0** protocol and client/agent runtime in pure MoonBit. The same library compiles to **Native** and **JavaScript** (`native` and `js` targets), enabling applications to build messages, validate catalogs, track surface state, evaluate reactive bindings, and route bidirectional function calls without coupling to a UI framework, model provider, or npm runtime.
 
-[中文说明](README.zh-CN.md) · [Live Demo](https://delthin.github.io/moon-a2ui/) · [Mooncakes API](https://mooncakes.io/docs/Delthin/moon_a2ui@0.1.5) · [Runtime Guide](docs/runtime.md) · [Scenarios](docs/scenarios.md) · [Development](docs/development.md)
+[中文说明](README.zh-CN.md) · [Live Demo](https://delthin.github.io/moon-a2ui/) · [Mooncakes API](https://mooncakes.io/docs/Delthin/moon_a2ui@0.1.6) · [Runtime Guide](docs/runtime.md) · [Scenarios](docs/scenarios.md) · [Development](docs/development.md)
 
 ## How It Fits Together
 
@@ -26,7 +26,7 @@
 | **Your Application** | Transport framing, authentication, business authorization, model calls, and platform side effects (such as `openUrl`) |
 | **A2UI Renderer** | Rendering components from A2UI 1.0 catalogs and emitting user actions or renderer function responses |
 
-> **Versions & targets:** A2UI wire messages carry `"version": "1.0"`, independent of the SDK package version (`0.1.5`). Verified compilation targets are `native` and `js`.
+> **Versions & targets:** A2UI wire messages carry `"version": "1.0"`, independent of the SDK package version (`0.1.6`). Verified compilation targets are `native` and `js`.
 
 ## Installation
 
@@ -35,7 +35,7 @@ Tested with MoonBit `0.1.20261117` (`moonc v0.10.21+06da1ed44`) and CI `1.0.0-rc
 Add the package in your application directory:
 
 ```sh
-moon add Delthin/moon_a2ui@0.1.5
+moon add Delthin/moon_a2ui@0.1.6
 ```
 
 Import the root package in your `moon.pkg`:
