@@ -124,8 +124,17 @@ fn validate_components(value : Json, path : String) -> Unit raise ProtocolError 
   guard value is Array(items) && !items.is_empty() else {
     raise Invalid(path~, reason="expected nonempty component array")
   }
-  for item in items {
+  let seen : Set[String] = Set([])
+  for index, item in items {
     ignore(Component::from_json(item))
+    let id = string_field(object(item, path), "id", path)
+    if seen.contains(id) {
+      raise Invalid(
+        path=path + "/" + index.to_string() + "/id",
+        reason="duplicate component ID: " + id,
+      )
+    }
+    seen.insert(id)
   }
 }
 
@@ -202,16 +211,57 @@ fn decode_state_message(value : Json) -> Message raise ProtocolError {
 }
 
 ///|
+/// Decode an incoming JSON frame before selecting messages from a transport
+/// wrapper. Reject duplicate keys and nesting beyond 64 levels, and keep
+/// the number literals intact. Use a typed `from_json` to validate each message.
+///
+/// ```mbt check
+/// test {
+///   let frame = @a2ui.parse_wire_json(
+///     (
+///       #|{"payload":{"version":"1.0","deleteSurface":{"surfaceId":"s"}}}
+///     ),
+///   )
+///   guard frame is { "payload": message, .. } else { fail("missing payload") }
+///   assert_eq(@a2ui.Message::from_json(message).surface_id(), "s")
+/// }
+/// ```
+pub fn parse_wire_json(text : String) -> Json raise {
+  // Adapted from Delthin/moon-license-scan (Apache-2.0). In RC1 the parser
+  // depth setting switches to an iterative parser; it does not reject input.
+  let mut depth = 0
+  let mut quoted = false
+  let mut escaped = false
+  for ch in text {
+    if quoted {
+      if escaped {
+        escaped = false
+      } else if ch == '\\' {
+        escaped = true
+      } else if ch == '"' {
+        quoted = false
+      }
+    } else {
+      match ch {
+        '"' => quoted = true
+        '[' | '{' => {
+          depth += 1
+          if depth > 64 {
+            raise Invalid(path="", reason="JSON nesting exceeds 64 levels")
+          }
+        }
+        ']' | '}' => depth -= 1
+        _ => ()
+      }
+    }
+  }
+  @json.parse(text, reject_duplicate_keys=true, preserve_number_repr=true)
+}
+
+///|
 /// Decode a single envelope, rejecting duplicate keys and excessive nesting.
 pub fn Message::parse(text : String) -> Message raise {
-  Message::from_json(
-    @json.parse(
-      text,
-      max_nesting_depth=64,
-      reject_duplicate_keys=true,
-      preserve_number_repr=true,
-    ),
-  )
+  Message::from_json(parse_wire_json(text))
 }
 
 ///|

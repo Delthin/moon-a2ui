@@ -159,6 +159,7 @@ async fn main {
   let lines = @fs.read_text(args[1] + "/contact_form_example.jsonl")
     .split("\n")
     .to_array()
+  let example = @a2ui.Runtime::new(catalogs=registry)
   let example_results : Array[Json] = []
   let mut example_total = 0
   let mut example_passed = 0
@@ -167,9 +168,21 @@ async fn main {
     if line.trim().is_empty() {
       continue
     }
-    let data = @json.parse(line)
     let error = try {
-      validate("agent_to_renderer.json", data, registry, @a2ui.basic_catalog_id)
+      let update = @a2ui.Message::parse(line.to_owned())
+      example.apply(update)
+      let surface = update.surface_id()
+      match update.kind() {
+        "updateComponents" => example.validate_complete(surface)
+        "updateDataModel" => {
+          guard example.component_properties(surface, "first_name_field")
+            is { "value": "John", .. } else {
+            fail("the contact form did not bind the supplied first name")
+          }
+        }
+        "deleteSurface" => assert_true(example.snapshot(surface) is None)
+        _ => ()
+      }
       None
     } catch {
       err => Some(err.to_string())
@@ -199,8 +212,13 @@ async fn main {
     "unsupported": 0,
     "details": Json::array(example_results),
   })
+  guard groups.length() == 18 && example_total == 4 && total == 182 else {
+    fail(
+      "Incomplete fixture set: expected 17 JSON suites and the four-message contact form from the pinned A2UI revision",
+    )
+  }
   let report : Json = {
-    "scope": "Official cases/*.json and contact_form_example.jsonl; SDK typed validation and selected catalog component/function validation; testing catalog aliases catalogId to Basic id for official catalog.json replacement; catalog definitions include SDK catalog rules",
+    "scope": "Official cases/*.json and contact_form_example.jsonl; SDK typed validation, catalog validation and live contact-form lifecycle; testing catalog aliases catalogId to Basic id for official catalog.json replacement; catalog definitions include SDK catalog rules",
     "total": Json::number(total.to_double()),
     "passed": Json::number(passed.to_double()),
     "failed": Json::number(failed.to_double()),

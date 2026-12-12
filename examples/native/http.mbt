@@ -146,7 +146,7 @@ async fn read_json(conn : @socket.Tcp, prefix : Bytes, length : Int32) -> Json {
     prefix + conn.read_exactly(length - prefix.length())
   }
   let text = @utf8.decode(bytes[:]) catch { _ => raise BadRequest }
-  @json.parse(text) catch {
+  @a2ui.parse_wire_json(text) catch {
     _ => raise BadRequest
   }
 }

@@ -4,7 +4,7 @@ Core protocol parsing, validation, and state behavior must remain shared between
 
 ## Prerequisites & Toolchains
 
-- **MoonBit:** Locally tested with `moon 0.1.20261117` (`moonc v0.10.21+06da1ed44`); CI runs `1.0.0-rc1+3c0520448` (`moon 0.1.20261126`). If using a pinned toolchain installation, set `MOON_HOME` to its root and prepend `$MOON_HOME/bin` to `PATH`.
+- **MoonBit:** Use `moonc` 1.0.0-rc1 or newer. CI uses `1.0.0-rc1+3c0520448` (`moon 0.1.20261126`). If using a pinned toolchain installation, set `MOON_HOME` to its root and prepend `$MOON_HOME/bin` to `PATH`.
 - **Node.js:** `25.9.0` (used by `examples/browser` and the TypeScript reference benchmark).
 - **Unix tools:** `mktemp`, `unzip`, `curl`, and `patch` (used by packaging, demo verification, and schema-maintenance scripts).
 
@@ -14,8 +14,12 @@ Run targeted package tests while iterating, then run the full check sequence fro
 
 ```sh
 moon fmt --check
+moon check --target native
+moon check --target js
 moon test --target native
 moon test --target js
+moon run examples/roundtrip --target native
+moon run examples/roundtrip --target js
 moon info --target native
 moon info --target js
 moon run --target native scripts/sdk-smoke.mbtx
@@ -50,7 +54,7 @@ moon run scripts/check-conformance.mbtx /path/to/a2ui/specification/v1_0/test/ca
 Scope of `conformance`:
 - Validates four official JSON schema groups (`agent_to_renderer.json`, `renderer_to_agent.json`, `catalog_definition.json`, `agent_capabilities.json`) plus `contact_form_example.jsonl`.
 - Checks component definitions and directional function calls (`Caller::Agent` vs `Caller::Renderer`) against the Basic Catalog; for the official RPC fixture groups, it aliases `testing_catalog.json` to `basic_catalog_id` without modifying test inputs or expected validity.
-- Exits nonzero on any mismatch or unsupported schema group.
+- Applies the four contact-form messages in order, checks the bound first name and surface deletion, and exits nonzero on missing fixtures, unexpected validity, or unsupported groups.
 
 ## Reproduce the Performance Comparison
 

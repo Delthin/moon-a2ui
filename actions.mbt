@@ -6,6 +6,9 @@ priv struct ActionExecution {
   metadata : Json?
   component : Json
   context : EvaluationContext
+  mut checked : Bool
+  mut cursor : Int32
+  completed : Map[Int32, (Int32, Json)]
 }
 
 ///|
@@ -45,6 +48,9 @@ pub fn Runtime::activate(
     timestamp,
     metadata: metadata.map(copy_json),
     component: copy_json(component),
+    checked: false,
+    cursor: 0,
+    completed: Map([]),
     context,
   })
 }
@@ -71,6 +77,8 @@ fn Runtime::run_action(
   self : Runtime,
   execution : ActionExecution,
 ) -> RendererMessage? raise ProtocolError {
+  let queued = self.outgoing.length()
+  execution.cursor = 0
   try {
     let message = self.action_result(execution)
     self.finish_action(execution)
@@ -81,7 +89,14 @@ fn Runtime::run_action(
         Some(waiting) => waiting.push(execution)
         None => self.continuations[id] = [execution]
       }
-      self.outgoing.pop()
+      // A shared pending check might not have queued any new message.
+      if self.outgoing.length() > queued &&
+        self.outgoing.last() is Some(CallAgent(call)) &&
+        call.id == id {
+        self.outgoing.pop()
+      } else {
+        None
+      }
     }
     CallFailed(id~, message~, ..) => {
       self.finish_action(execution)
@@ -111,8 +126,8 @@ fn Runtime::action_result(
   self : Runtime,
   execution : ActionExecution,
 ) -> RendererMessage? raise ProtocolError {
-  let { surface_id, component_id, timestamp, metadata, component, context, } = execution
-  if component is { "@checks": Array(rules), .. } {
+  let { surface_id, component_id, timestamp, metadata, component, context, .. } = execution
+  if !execution.checked && component is { "@checks": Array(rules), .. } {
     let results = self.check(rules, {
       ..context,
       user_activation: false,
@@ -122,6 +137,10 @@ fn Runtime::action_result(
     if results.iter().any(result => !coerce_boolean(result)) {
       return None
     }
+  }
+  execution.checked = true
+  fn evaluate(value : Json) -> Json raise ProtocolError {
+    self.evaluate_at(value, context, 0, action=execution)
   }
   guard component is { "action": action, .. } else {
     raise StateError("component has no action")
@@ -133,13 +152,12 @@ fn Runtime::action_result(
         "surfaceId": Json::string(surface_id),
         "sourceComponentId": Json::string(component_id),
         "timestamp": Json::string(timestamp),
-        "context": self.evaluate(
+        "context": evaluate(
           event.get("context").unwrap_or(Json::empty_object()),
-          context,
         ),
       }
       if event.get("userMessage") is Some(message) {
-        body["userMessage"] = self.evaluate(message, context)
+        body["userMessage"] = evaluate(message)
       }
       if metadata is Some(value) {
         body["metadata"] = copy_json(value)
@@ -151,7 +169,7 @@ fn Runtime::action_result(
       )
     }
     { "functionCall": call, .. } => {
-      ignore(self.evaluate(call, context))
+      ignore(evaluate(call))
       None
     }
     _ => raise Invalid(path="/action", reason="invalid action definition")

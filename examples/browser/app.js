@@ -32,7 +32,7 @@ let exchanges = [];
 
 function showError(error) {
   status.classList.add("error");
-  status.textContent = error instanceof Error ? error.message : String(error);
+  status.textContent = error?.error?.message ?? error?.message ?? String(error);
 }
 
 function checkPacket(packet) {
@@ -99,6 +99,7 @@ async function openScenario(next) {
   scenario = next;
   setBusy(true);
   view.surface = undefined;
+  processor?.dispose();
   exchanges = [];
   history.replaceChildren();
   for (const tab of tabs) tab.setAttribute("aria-selected", String(tab.dataset.scenario === next));

@@ -277,7 +277,8 @@ fn ScenarioSession::check_next(
           catalog_id=@a2ui.basic_catalog_id,
         )
       catch {
-        _ => ()
+        @a2ui.Invalid(path="/variant", ..) => ()
+        error => raise error
       } noraise {
         _ => fail("目录校验未拦截无效变体")
       }
@@ -299,7 +300,10 @@ fn ScenarioSession::check_next(
           ),
         )
       catch {
-        _ => ()
+        @a2ui.StateError(reason) if reason.has_prefix(
+            "component reference cycle",
+          ) => ()
+        error => raise error
       } noraise {
         _ => fail("引用图校验未拦截循环")
       }

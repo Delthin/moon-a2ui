@@ -4,6 +4,8 @@ The [Live Demo](https://delthin.github.io/moon-a2ui/) executes the shared MoonBi
 
 Both runtimes execute the same `examples/scenarios` and `examples/form` MoonBit code to construct A2UI 1.0 messages, validate incoming actions, and emit updates; `@a2ui/lit` handles browser rendering. The interactive UI uses Simplified Chinese labels (glossed below), and no LLM endpoint or API key is needed.
 
+From the repository root, `moon run examples/roundtrip --target native` or `moon run examples/roundtrip --target js` plays the same three scenarios without a browser. Each button action returns to the application and the renderer applies the resulting messages before displaying the next result.
+
 ## Scenarios at a Glance
 
 | Tab (English Gloss) | Surface ID | Key A2UI Features | Sample Input | Expected Result |
@@ -17,7 +19,7 @@ Both runtimes execute the same `examples/scenarios` and `examples/form` MoonBit 
 1. Open the **信息填写** tab.
 2. Replace the project name (`项目名称`) with `智能客服助手` and click **确认项目**.
 3. The same surface updates `/result` in place to display `已确认项目：智能客服助手`.
-4. Submit an empty string to observe business-error handling: MoonBit rejects the empty input (`请输入项目名称`) while keeping the surface intact, and recovers cleanly once a valid name is submitted.
+4. Submit an empty or whitespace-only string to observe business-error handling: MoonBit rejects the empty input (`请输入项目名称`) while keeping the surface intact, and recovers cleanly once a valid name is submitted.
 
 This pattern fits structured intake flows (support tickets, workspace onboarding, guided setup) where structured action context replaces ad-hoc text extraction.
 

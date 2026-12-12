@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.0
+
+- Run `moon run examples/roundtrip --target native` or `--target js` to try all three interactions in a terminal.
+- `parse_wire_json` reads wrapped messages with the same 64-level nesting limit, duplicate-key rejection, and number preservation as the typed parsers.
+- Repeated component IDs and ambiguous input bindings are rejected before they can overwrite state.
+- Resuming an action no longer repeats completed effects or merges separate requests with identical arguments. Shared checks leave unrelated requests queued.
+- Failed bindings clear only the affected property. Cancelled and deleted requests are removed before dispatch.
+
 ## 0.1.6
 
 ### Fixed

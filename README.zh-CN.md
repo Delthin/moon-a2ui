@@ -26,13 +26,13 @@
 | **宿主应用** | 传输协议、身份认证、业务授权校验、模型调用及平台副作用（如实现 `openUrl`） |
 | **A2UI 渲染器** | 按 A2UI 1.0 目录渲染可视化组件，并将用户动作与渲染端函数响应发回应用 |
 
-> **版本与目标说明：** 协议消息中的 `"version"` 固定为 `"1.0"`，独立于 SDK 包版本（`0.1.6`）。已验证的编译目标为 `native` 与 `js`。
+> **版本与目标说明：** 协议消息中的 `"version"` 固定为 `"1.0"`，与本仓库 SDK 版本 `0.2.0` 分开编号。已验证的编译目标为 `native` 与 `js`。
 
 ## 安装
 
-已在 MoonBit `0.1.20261117`（`moonc v0.10.21+06da1ed44`）与 CI 工具链 `1.0.0-rc1+3c0520448` 上验证。
+请使用 `moonc` 1.0.0-rc1 或更高版本。运行 `moon version --all` 可以查看编译器版本。
 
-在应用目录执行：
+在应用目录执行以下命令安装已发布的 SDK。要使用本仓库的动作恢复改进和 `parse_wire_json`，请按下方说明关联本地源码。
 
 ```sh
 moon add Delthin/moon_a2ui@0.1.6
@@ -48,48 +48,66 @@ import { "Delthin/moon_a2ui" @a2ui }
 
 ## 快速上手
 
-下面示例展示完整的协议闭环：创建带数据绑定的 `Text` 界面、序列化输出消息、解析来自渲染器的 `Action`、更新数据模型并校验最终解析属性：
+在仓库根目录运行下面的命令即可体验三个场景。Native 需要 C 工具链，JavaScript 需要 Node.js，两个命令都可以直接在终端运行。
+
+```sh
+moon update
+moon run examples/roundtrip --target native
+moon run examples/roundtrip --target js
+```
+
+两个运行端都会确认项目名“智能客服助手”，算出托管部署 3 个实例的月预算 ¥597，并显示“检查完成 · 3 / 3”。[示例](examples/roundtrip/main.mbt)从组件读取输入绑定，触发按钮动作，再逐次核对应用与界面的状态。
+
+下面的最小示例创建一个按钮，应用收到按钮发出的动作后，把按钮文字改为 `Hello, Ada`：
 
 ```moonbit
 ///|
 test {
-  let runtime = @a2ui.Runtime::new()
+  let ui = @a2ui.Runtime::new()
   let create = @a2ui.Message::create_surface(
-    "greeting",
+    "welcome",
     catalog_id=@a2ui.basic_catalog_id,
     components=[
-      @a2ui.Component::new("root", "Text", properties={
-        "text": { "@path": "/greeting" },
+      @a2ui.Component::new("root", "Button", properties={
+        "child": "label",
+        "action": {
+          "event": {
+            "name": "greet",
+            "context": { "name": { "@path": "/name" } },
+          },
+        },
+      }),
+      @a2ui.Component::new("label", "Text", properties={
+        "text": { "@path": "/label" },
       }),
     ],
-    data_model={ "greeting": "Hello" },
+    data_model={ "name": "Ada", "label": "Hello" },
   )
-  runtime.apply(create)
-  let wire_out = create.to_json().stringify()
-  assert_true(wire_out.contains("\"createSurface\""))
-
-  let wire_in =
-    #|{"version":"1.0","action":{"surfaceId":"greeting","sourceComponentId":"save","name":"rename","timestamp":"2026-12-01T12:00:00Z","context":{"greeting":"你好"}}}
-  let action = @a2ui.Action::parse(wire_in)
-  guard action.name == "rename" &&
-    action.context() is { "greeting": String(next), .. } else {
+  ui.apply(@a2ui.Message::parse(create.to_json().stringify()))
+  ui.validate_complete("welcome")
+  guard ui.activate("welcome", "root", "2026-12-01T12:00:00Z")
+    is Some(@a2ui.UserAction(event)) else {
+    fail("expected button action")
+  }
+  let action = @a2ui.Action::parse(event.to_json().stringify())
+  guard action.name == "greet" &&
+    action.context() is { "name": String(name), .. } else {
     fail("unexpected action")
   }
-  runtime.apply(
+  ui.apply(
     @a2ui.Message::update_data(
       action.surface_id,
-      Json::string(next),
-      path="/greeting",
+      Json::string("Hello, " + name),
+      path="/label",
     ),
   )
   assert_true(
-    runtime.component_properties("greeting", "root") ==
-    ({ "text": "你好" } : Json),
+    ui.component_properties("welcome", "label") is { "text": "Hello, Ada", .. },
   )
 }
 ```
 
-将 `create.to_json().stringify()` 通过传输层发送给 A2UI 1.0 渲染器，再用 `Action::parse` 或 `RendererMessage::parse` 接收渲染端回传消息。关于动态求值、属性观察、Basic 函数与双向 RPC，请参阅[运行时指南 (EN)](docs/runtime.md)。
+单条消息可直接交给 `Action::parse` 或 `RendererMessage::parse`。如果传输层在消息外包了一层 JSON，先用 `parse_wire_json` 解析整个请求，再取出消息交给相应的 `from_json` 校验。关于动态求值、属性观察、Basic 函数与双向 RPC，请参阅[运行时指南 (EN)](docs/runtime.md)。
 
 ## 核心能力与 API 速览
 

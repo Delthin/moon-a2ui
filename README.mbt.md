@@ -26,13 +26,13 @@
 | **Your Application** | Transport framing, authentication, business authorization, model calls, and platform side effects (such as `openUrl`) |
 | **A2UI Renderer** | Rendering components from A2UI 1.0 catalogs and emitting user actions or renderer function responses |
 
-> **Versions & targets:** A2UI wire messages carry `"version": "1.0"`, independent of the SDK package version (`0.1.6`). Verified compilation targets are `native` and `js`.
+> **Versions & targets:** A2UI wire messages carry `"version": "1.0"`, independent of the SDK package version (`0.2.0` in this checkout). Verified compilation targets are `native` and `js`.
 
 ## Installation
 
-Tested with MoonBit `0.1.20261117` (`moonc v0.10.21+06da1ed44`) and CI `1.0.0-rc1+3c0520448`.
+Use `moonc` 1.0.0-rc1 or later. Run `moon version --all` to check your compiler.
 
-Add the package in your application directory:
+Install the published package from your application directory. To use the new action recovery and `parse_wire_json` in this checkout, use the local workspace command below.
 
 ```sh
 moon add Delthin/moon_a2ui@0.1.6
@@ -48,48 +48,66 @@ For local source development, place this checkout next to your application and r
 
 ## Quick Start
 
-This executable example builds an initial surface with a bound `Text` component, serializes the wire message, parses an incoming user `Action`, applies a data-model update, and verifies the resolved component property:
+Run the three interaction examples from the repository root. Native requires a C toolchain; the JavaScript target requires Node.js. Neither command starts a server.
+
+```sh
+moon update
+moon run examples/roundtrip --target native
+moon run examples/roundtrip --target js
+```
+
+Both runs confirm the project name, compute a monthly budget of ¥597 for three managed instances, and finish three protocol checks. [The example](examples/roundtrip/main.mbt) uses the declared input bindings and buttons and checks the rendered state against the application after each exchange.
+
+This smaller example creates a button, sends its action back to the app, and updates its label to `Hello, Ada`:
 
 ```mbt check
 ///|
 test {
-  let runtime = @a2ui.Runtime::new()
+  let ui = @a2ui.Runtime::new()
   let create = @a2ui.Message::create_surface(
-    "greeting",
+    "welcome",
     catalog_id=@a2ui.basic_catalog_id,
     components=[
-      @a2ui.Component::new("root", "Text", properties={
-        "text": { "@path": "/greeting" },
+      @a2ui.Component::new("root", "Button", properties={
+        "child": "label",
+        "action": {
+          "event": {
+            "name": "greet",
+            "context": { "name": { "@path": "/name" } },
+          },
+        },
+      }),
+      @a2ui.Component::new("label", "Text", properties={
+        "text": { "@path": "/label" },
       }),
     ],
-    data_model={ "greeting": "Hello" },
+    data_model={ "name": "Ada", "label": "Hello" },
   )
-  runtime.apply(create)
-  let wire_out = create.to_json().stringify()
-  assert_true(wire_out.contains("\"createSurface\""))
-
-  let wire_in =
-    #|{"version":"1.0","action":{"surfaceId":"greeting","sourceComponentId":"save","name":"rename","timestamp":"2026-12-01T12:00:00Z","context":{"greeting":"你好"}}}
-  let action = @a2ui.Action::parse(wire_in)
-  guard action.name == "rename" &&
-    action.context() is { "greeting": String(next), .. } else {
+  ui.apply(@a2ui.Message::parse(create.to_json().stringify()))
+  ui.validate_complete("welcome")
+  guard ui.activate("welcome", "root", "2026-12-01T12:00:00Z")
+    is Some(@a2ui.UserAction(event)) else {
+    fail("expected button action")
+  }
+  let action = @a2ui.Action::parse(event.to_json().stringify())
+  guard action.name == "greet" &&
+    action.context() is { "name": String(name), .. } else {
     fail("unexpected action")
   }
-  runtime.apply(
+  ui.apply(
     @a2ui.Message::update_data(
       action.surface_id,
-      Json::string(next),
-      path="/greeting",
+      Json::string("Hello, " + name),
+      path="/label",
     ),
   )
   assert_true(
-    runtime.component_properties("greeting", "root") ==
-    ({ "text": "你好" } : Json),
+    ui.component_properties("welcome", "label") is { "text": "Hello, Ada", .. },
   )
 }
 ```
 
-Send `create.to_json().stringify()` over your transport to an A2UI 1.0 renderer, and pass incoming payloads to `Action::parse` or `RendererMessage::parse`. See the [Runtime Guide](docs/runtime.md) for reactive bindings, watchers, Basic functions, and bidirectional RPC.
+For a single message, use `Action::parse` or `RendererMessage::parse`. For a transport wrapper, use `parse_wire_json` first, then pass the extracted message to the corresponding `from_json` function. See the [Runtime Guide](docs/runtime.md) for reactive bindings, watchers, Basic functions, and bidirectional RPC.
 
 ## Core Capabilities & API Map
 

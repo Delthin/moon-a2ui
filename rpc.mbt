@@ -55,6 +55,7 @@ fn Runtime::remote_value(
   args : Json,
   definition : Map[String, Json],
   context : EvaluationContext,
+  site : Int32?,
 ) -> Json raise ProtocolError {
   guard context.allow_remote && context.caller == Renderer else {
     raise RuntimeError(
@@ -62,7 +63,8 @@ fn Runtime::remote_value(
       reason="function cannot be routed in this context: " + name,
     )
   }
-  guard context.surface_id is Some(surface_id) else {
+  guard context.surface_id is Some(surface_id) &&
+    self.store.surfaces.contains(surface_id) else {
     raise RuntimeError(
       code="EXPRESSION_ERROR",
       reason="agent function requires a surface",
@@ -79,6 +81,7 @@ fn Runtime::remote_value(
     Json::string(catalog_id),
     Json::string(name),
     args,
+    Json(site),
     if context.imperative {
       match context.operation_id {
         Some(id) => Json::string(id)
@@ -103,7 +106,12 @@ fn Runtime::remote_value(
     raise RuntimeError(code="PENDING", reason=id)
   }
   self.next_call += 1
-  let id = "moon-a2ui-" + self.next_call.to_string()
+  let mut id = "moon-a2ui-" + self.next_call.to_string()
+  while self.calls.contains(id) {
+    self.next_call += 1
+    id = "moon-a2ui-" + self.next_call.to_string()
+  }
+  let request = RendererMessage::call_agent(id, surface_id, call)
   self.calls[id] = {
     surface_id: Some(surface_id),
     catalog_id,
@@ -114,7 +122,7 @@ fn Runtime::remote_value(
   if !context.imperative || context.operation_id is Some(_) {
     self.cache[key] = id
   }
-  self.outgoing.push(RendererMessage::call_agent(id, surface_id, call))
+  self.outgoing.push(request)
   raise RuntimeError(code="PENDING", reason=id)
 }
 
@@ -152,6 +160,9 @@ fn apply_defaults(value : Json, schema : Json) -> Json {
 
 ///|
 fn Runtime::forget_surface(self : Runtime, surface_id : String) -> Unit {
+  self.outgoing.retain(message => {
+    !(message is CallAgent(call) && call.surface_id == Some(surface_id))
+  })
   let cancelled = self.calls
     .iter()
     .filter_map(entry => {
@@ -243,6 +254,11 @@ fn Runtime::accept_response(
       pending.return_type,
       self.catalogs.get(pending.catalog_id).resources,
     )
+  }
+  if expects_agent {
+    self.outgoing.retain(message => {
+      !(message is CallAgent(call) && call.id == response.id)
+    })
   }
   self.settled[response.id] = response
   if pending.surface_id is Some(id) {

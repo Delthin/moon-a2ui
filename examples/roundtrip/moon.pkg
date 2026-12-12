@@ -1,0 +1,6 @@
+import {
+  "Delthin/moon_a2ui" @a2ui,
+  "Delthin/moon_a2ui/examples/scenarios",
+}
+
+pkgtype(kind: "executable")

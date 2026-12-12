@@ -1,4 +1,28 @@
 ///|
+test "wrapped messages reject ambiguous keys and enforce depth before validation" {
+  let duplicate =
+    #|{"action":{"context":{"name":"first","n\u0061me":"second"}}}
+  let boundary = "[".repeat(64) + "1.00e+0" + "]".repeat(64)
+  assert_eq(@a2ui.parse_wire_json(boundary).stringify(), boundary)
+  let literal =
+    #|"escaped \" quote and [{ brackets ]} \\"
+  let quoted = "[".repeat(64) + literal + "]".repeat(64)
+  assert_eq(@a2ui.parse_wire_json(quoted).stringify(), quoted)
+  for
+    text in [
+      duplicate,
+      "[" + boundary + "]",
+      "[".repeat(64) + "{}" + "]".repeat(64),
+    ] {
+    try @a2ui.parse_wire_json(text) catch {
+      _ => ()
+    } noraise {
+      _ => fail("ambiguous or overly deep JSON accepted")
+    }
+  }
+}
+
+///|
 test "wire roundtrip preserves exact numeric data and rejects ambiguous envelopes" {
   let text =
     #|{"version":"1.0","updateDataModel":{"surfaceId":"s","value":9007199254740993}}
@@ -16,6 +40,16 @@ test "wire roundtrip preserves exact numeric data and rejects ambiguous envelope
       "updateComponents": { "surfaceId": "s", "components": [] },
     },
     { "version": "1.0", "updateDataModel": { "surfaceId": "s" } },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "s",
+        "components": [
+          { "id": "root", "component": "Text", "text": "first" },
+          { "id": "root", "component": "Text", "text": "second" },
+        ],
+      },
+    },
   ]
   for value in invalid {
     try @a2ui.Message::from_json(value) catch {

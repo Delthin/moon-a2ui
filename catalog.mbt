@@ -220,8 +220,8 @@ pub fn CatalogRegistry::validate_call(
   caller~ : Caller = Renderer,
 ) -> Unit raise ProtocolError {
   let fields = object(call, "/callFunction")
-  let id = if fields.get("catalogId") is Some(String(id)) {
-    id
+  let id = if fields.contains("catalogId") {
+    string_field(fields, "catalogId", "/callFunction")
   } else {
     catalog_id
   }

@@ -48,14 +48,7 @@ fn decode_action(value : Json) -> Action raise ProtocolError {
 
 ///|
 pub fn Action::parse(text : String) -> Action raise {
-  Action::from_json(
-    @json.parse(
-      text,
-      max_nesting_depth=64,
-      reject_duplicate_keys=true,
-      preserve_number_repr=true,
-    ),
-  )
+  Action::from_json(parse_wire_json(text))
 }
 
 ///|

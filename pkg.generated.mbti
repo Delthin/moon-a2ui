@@ -11,6 +11,8 @@ pub let basic_catalog_id : String
 
 pub fn coerce_boolean(@json.Json) -> Bool
 
+pub fn parse_wire_json(String) -> @json.Json raise
+
 // Errors
 #derive(@debug.Debug)
 pub(all) suberror ProtocolError {

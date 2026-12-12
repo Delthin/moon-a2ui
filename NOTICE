@@ -37,6 +37,10 @@ Copyright 2015–2024 Unicode, Inc. The Unicode License V3 is included in
 internal/formatting/UNICODE-LICENSE.
 Source: https://github.com/unicode-org/cldr-json/tree/48.0.0
 
+The JSON frame depth check in protocol.mbt and HTTP framing in examples/native
+are adapted from Moon License Scan (Apache-2.0).
+Source: https://github.com/Delthin/moon-license-scan
+
 MoonBit builds include the Apache-2.0 MoonBit core and regexp libraries.
 Their upstream attribution notices, including the licenses for code adapted
 from Go and other projects, are in MOONBIT-CORE-NOTICE and

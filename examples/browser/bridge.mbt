@@ -4,15 +4,10 @@ let session : Ref[@scenarios.ScenarioSession?] = Ref(None)
 ///|
 pub fn request(text : String) -> String {
   try {
-    guard text.length() <= 65536 else {
-      fail("请求文本超过 65,536 个 UTF-16 单元")
+    guard text.length() <= 65536 && @utf8.encode(text[:]).length() <= 65536 else {
+      fail("请求超过 64 KiB")
     }
-    let input = @json.parse(
-      text,
-      max_nesting_depth=64,
-      reject_duplicate_keys=true,
-      preserve_number_repr=true,
-    )
+    let input = @a2ui.parse_wire_json(text)
     let current = match session.val {
       Some(current) => current
       None => {

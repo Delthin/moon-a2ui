@@ -177,26 +177,12 @@ pub fn RendererMessage::from_json(
 
 ///|
 pub fn AgentMessage::parse(text : String) -> AgentMessage raise {
-  AgentMessage::from_json(
-    @json.parse(
-      text,
-      max_nesting_depth=64,
-      reject_duplicate_keys=true,
-      preserve_number_repr=true,
-    ),
-  )
+  AgentMessage::from_json(parse_wire_json(text))
 }
 
 ///|
 pub fn RendererMessage::parse(text : String) -> RendererMessage raise {
-  RendererMessage::from_json(
-    @json.parse(
-      text,
-      max_nesting_depth=64,
-      reject_duplicate_keys=true,
-      preserve_number_repr=true,
-    ),
-  )
+  RendererMessage::from_json(parse_wire_json(text))
 }
 
 ///|

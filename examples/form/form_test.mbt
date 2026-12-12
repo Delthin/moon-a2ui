@@ -12,6 +12,17 @@ test "form action changes the original surface through protocol updates" {
       "context": { "name": "Release plan" },
     },
   })
+  let before = session.snapshot()
+  let wire = action.to_json()
+  guard wire is { "action": Object(body), .. } else { fail("missing action") }
+  body["context"] = { "name": " \t " }
+  try session.submit(@a2ui.Action::from_json(wire)) catch {
+    Failure::Failure("请输入项目名称") => ()
+    error => raise error
+  } noraise {
+    _ => fail("blank project accepted")
+  }
+  assert_true(before == session.snapshot())
   assert_eq(session.submit(action).length(), 2)
   guard session.snapshot()
     is {

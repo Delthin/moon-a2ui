@@ -62,7 +62,8 @@ pub fn FormSession::submit(
     action.name == "submit_project" else {
     raise Failure::Failure("Action does not belong to this form")
   }
-  guard action.context() is { "name": String(name), .. } && !name.is_empty() else {
+  guard action.context() is { "name": String(name), .. } &&
+    !name.trim().is_empty() else {
     raise Failure::Failure("请输入项目名称")
   }
   let messages = [

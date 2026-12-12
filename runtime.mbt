@@ -162,7 +162,8 @@ pub fn Runtime::write_binding(
   binding : Json,
   value : Json,
 ) -> Unit raise ProtocolError {
-  guard binding is { "@path": String(path), .. } else {
+  guard binding is { "@path": String(path), .. } &&
+    object(binding, "/@path").length() == 1 else {
     raise Invalid(path="/@path", reason="input requires a data binding")
   }
   guard context.surface_id is Some(id) else {
@@ -188,6 +189,7 @@ fn Runtime::evaluate_at(
   value : Json,
   context : EvaluationContext,
   depth : Int32,
+  action? : ActionExecution,
 ) -> Json raise ProtocolError {
   guard depth < 100 else {
     raise RuntimeError(
@@ -195,7 +197,18 @@ fn Runtime::evaluate_at(
       reason="expression nesting exceeds 100",
     )
   }
-  match value {
+  // The action tree is immutable. On resume skip a completed expression and
+  // all its nested calls, but keep identical expressions at separate sites.
+  let mut slot = 0
+  if action is Some(step) && value is ({ "@call": _, .. } | { "@path": _, .. }) {
+    step.cursor += 1
+    slot = step.cursor
+    if step.completed.get(slot) is Some((end, result)) {
+      step.cursor = end
+      return copy_json(result)
+    }
+  }
+  let result = match value {
     { "@path": String(path), .. } => {
       guard object(value, "/@path").length() == 1 else {
         raise RuntimeError(
@@ -212,7 +225,7 @@ fn Runtime::evaluate_at(
       }
     }
     { "@call": String(name), .. } =>
-      self.evaluate_call(value, name, context, depth + 1)
+      self.evaluate_call(value, name, context, depth + 1, action?)
     Object(fields) => {
       let resolved = Map([])
       for key, item in fields {
@@ -223,14 +236,20 @@ fn Runtime::evaluate_at(
           )
         }
         let key = if key.has_prefix("@@") { key[1:].to_owned() } else { key }
-        resolved[key] = self.evaluate_at(item, context, depth + 1)
+        resolved[key] = self.evaluate_at(item, context, depth + 1, action?)
       }
       Json::object(resolved)
     }
     Array(items) =>
-      Json::array(items.map(item => self.evaluate_at(item, context, depth + 1)))
+      Json::array(
+        items.map(item => self.evaluate_at(item, context, depth + 1, action?)),
+      )
     _ => value
   }
+  if slot > 0 && action is Some(step) {
+    step.completed[slot] = (step.cursor, copy_json(result))
+  }
+  result
 }
 
 ///|
@@ -268,6 +287,7 @@ fn Runtime::evaluate_call(
   name : String,
   context : EvaluationContext,
   depth : Int32,
+  action? : ActionExecution,
 ) -> Json raise ProtocolError {
   let fields = object(call, "/callFunction")
   if name == "@index" {
@@ -287,7 +307,12 @@ fn Runtime::evaluate_call(
     let offset = if fields.get("args") is Some(args) {
       let args = object(args, "/args")
       allowed_fields(args, ["offset"], "/args")
-      self.evaluate_at(args.get("offset").unwrap_or(0), context, depth + 1)
+      self.evaluate_at(
+        args.get("offset").unwrap_or(0),
+        context,
+        depth + 1,
+        action?,
+      )
     } else {
       (0 : Json)
     }
@@ -309,10 +334,12 @@ fn Runtime::evaluate_call(
   let definition = object(catalog.function_definition(name), "/function")
   check_call_boundary(definition, name, context.caller, context.user_activation)
   let context = { ..context, catalog_id: id, }
+  let site = action.map(step => step.cursor)
   let resolved = self.evaluate_at(
     fields.get("args").unwrap_or(Json::empty_object()),
     context,
     depth + 1,
+    action?,
   )
   let arg_schema = match definition.get("properties") {
     Some({ "args": schema, .. }) => schema
@@ -335,7 +362,7 @@ fn Runtime::evaluate_call(
     name != "openUrl" {
     self.basic_function(name, resolved, context, depth)
   } else {
-    self.remote_value(fields, id, name, resolved, definition, context)
+    self.remote_value(fields, id, name, resolved, definition, context, site)
   }
   check_return_type(
     result,
@@ -383,6 +410,14 @@ pub fn Runtime::check(
     guard rule is { "condition": condition, .. } else {
       raise Invalid(path="/condition", reason="check requires condition")
     }
+    fn failed(reason : String) -> Json {
+      let message = if rule is { "message": String(text), .. } {
+        text
+      } else {
+        reason
+      }
+      { "valid": false, "message": Json::string(message), "severity": "error" }
+    }
     let result = self.evaluate(condition, context) catch {
       RuntimeError(code="PENDING", reason~) =>
         raise RuntimeError(code="PENDING", reason~)
@@ -392,14 +427,9 @@ pub fn Runtime::check(
             RendererError::new("EXPRESSION_ERROR", message, function_call_id=id),
           ),
         )
-        ({ "valid": false, "message": Json::string(message) } : Json)
+        failed(message)
       }
-      error =>
-        (
-          {
-            "valid": false,
-            "message": Json::string((error : Error).to_string()),
-          } : Json)
+      error => failed((error : Error).to_string())
     }
     let fields = match result {
       True => return ({ "valid": true } : Json)

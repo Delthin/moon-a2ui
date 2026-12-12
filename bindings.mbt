@@ -92,20 +92,57 @@ pub fn Runtime::component_properties(
     index,
   }
   let resolved = Map([])
+  let mut pending = None
   for key, value in object(component, "/component") {
     if ["id", "component", "@catalogId", "@metadata", "@checks", "action"].contains(
         key,
       ) {
       continue
     }
-    let result = self.evaluate(value, context)
+    let result = self.evaluate(value, context) catch {
+      RuntimeError(code="PENDING", reason~) => {
+        if pending is None {
+          pending = Some(reason)
+        }
+        continue
+      }
+      error => {
+        self.binding_error(error, surface_id)
+        resolved[key] = Json::null()
+        continue
+      }
+    }
     resolved[key] = if properties.get(key) is Some(schema) {
       coerce_dynamic(result, schema, catalog.definition, 0)
     } else {
       result
     }
   }
+  if pending is Some(id) {
+    raise RuntimeError(code="PENDING", reason=id)
+  }
   Json::object(resolved)
+}
+
+///|
+fn Runtime::binding_error(
+  self : Runtime,
+  error : ProtocolError,
+  surface_id : String,
+) -> Unit {
+  let (text, surface_id, function_call_id) = match error {
+    CallFailed(id~, message~, ..) => (message, None, Some(id))
+    _ => ((error : Error).to_string(), Some(surface_id), None)
+  }
+  let report = RendererError::new(
+    "EXPRESSION_ERROR",
+    text,
+    surface_id?,
+    function_call_id?,
+  ) catch {
+    _ => abort("valid expression error")
+  }
+  self.outgoing.push(Error(report))
 }
 
 ///|
@@ -177,26 +214,7 @@ fn Runtime::update_watches(self : Runtime, surface_id : String) -> Unit {
       }
     } catch {
       RuntimeError(code="PENDING", ..) => ()
-      CallFailed(id~, message~, ..) => {
-        let error = RendererError::new(
-          "EXPRESSION_ERROR",
-          message,
-          function_call_id=id,
-        ) catch {
-          _ => abort("valid error")
-        }
-        self.outgoing.push(Error(error))
-      }
-      error => {
-        let error = RendererError::new(
-          "EXPRESSION_ERROR",
-          (error : Error).to_string(),
-          surface_id~,
-        ) catch {
-          _ => abort("valid error")
-        }
-        self.outgoing.push(Error(error))
-      }
+      error => self.binding_error(error, surface_id)
     }
   }
 }

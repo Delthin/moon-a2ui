@@ -35,6 +35,7 @@ for message in outgoing {
 }
 ```
 
+- When your transport wraps messages, parse the entire frame with `parse_wire_json` before extracting a message and passing it to `from_json`. This catches duplicate keys before a generic decoder can discard the first value.
 - Evaluations triggered directly via `resolve` can enqueue `callAgentFunction` messages; flush them with `runtime.drain_messages()`.
 - An agent host can register local handlers and pass an incoming `RendererMessage::CallAgent` to `runtime.handle_agent_call(msg)`, which returns an `AgentMessage` response.
 
@@ -43,7 +44,7 @@ for message in outgoing {
 - **Atomic updates:** Both `SurfaceStore::apply` and `Runtime::apply` validate schema, catalog rules, and graph constraints before committing. Any failed update leaves existing state unchanged.
 - **Data replacement:** `updateDataModel` replaces the value at `path` rather than deep-merging objects. An explicit `Json::null()` deletes an object field, keeps an array slot `null`, or resets the root to `{}`.
 - **JSON Pointer paths:** Escapes `~0` (`~`) and `~1` (`/`) are supported; invalid escapes and prototype-related keys are rejected, and array growth stops at index `10,000`.
-- **Component replacement:** `updateComponents` replaces each named component definition completely, including clearing omitted metadata.
+- **Component replacement:** `updateComponents` replaces each named component definition completely, including clearing omitted metadata. An ID can be updated by a later message, but must occur only once in each message.
 - **Progressive streams:** Intermediate `updateComponents` messages may reference component IDs that arrive later. Call `validate_complete(surface_id)` once the stream converges to verify that the root exists and all referenced children have arrived. Cycles and disallowed parent/child compositions are rejected during updates.
 
 ## Dynamic Bindings, Scopes & Watchers
@@ -51,7 +52,7 @@ for message in outgoing {
 - `{ "@path": "/name" }` reads from the surface root; a relative `{ "@path": "name" }` reads from the current template scope.
 - `runtime.template_contexts(context, path)` generates scoped contexts for array or object entries, where `{ "@index": ... }` evaluates the entry index with an optional offset.
 - Keys prefixed with `@@` escape literal keys starting with `@`. Unrecognized single-`@` directives are rejected.
-- `component_properties` resolves component properties and applies schema-directed Boolean coercion (`coerce_boolean`).
+- `component_properties` resolves component properties and applies schema-directed Boolean coercion (`coerce_boolean`). A failed binding becomes `null`; other properties still resolve. Drain the `EXPRESSION_ERROR` message to get the failed call ID or the surface ID. A failed check prefers the rule’s own message.
 - `watch_component` runs its callback whenever resolved properties change and passes `None` when the surface is deleted. Metadata-only changes do not trigger property watchers. Keep the returned listener ID and call `unwatch(id)` when the view is disposed.
 
 ```moonbit
@@ -87,8 +88,8 @@ Catalog function declarations enforce argument schemas, return types, allowed ca
   - Calling `runtime.resolve(expr, context)` returns `Evaluation::Ready(Json)`, `Evaluation::Pending(call_id)`, or `Evaluation::Failed(code~, message~)`.
   - Any renderer-side expression without a local implementation (including an undeclared function) routes to the agent as a `callAgentFunction` queued for `drain_messages()`. Feed replies back through `receive_agent`.
   - A renderer-to-agent call may omit `catalogId` when the receiving runtime already knows the surface and its default catalog; otherwise specify `catalogId` explicitly.
-  - `runtime.activate(surface_id, component_id, timestamp, metadata?, scope?, index?)` starts an action, suspends on pending remote calls, and resumes every waiting action when a shared remote call settles—without repeating a call that already succeeded inside that action.
-  - `cancel_call(call_id, reason)` settles an outstanding call with a cancellation error; `response(call_id)` and `take_response(call_id)` inspect or consume settled replies.
+  - `runtime.activate(surface_id, component_id, timestamp, metadata?, scope?, index?)` starts an action, suspends on pending remote calls, and resumes every waiting action when a shared remote call settles—without repeating a successful local handler or re-reading an already resolved input. Two identical calls at different positions in an action are separate invocations.
+  - `cancel_call(call_id, reason)` settles an outstanding call with a cancellation error and removes its unsent request. Deleting a surface discards its queued requests. Use `response(call_id)` and `take_response(call_id)` to inspect or consume settled replies.
   - A local action execution failure returns `RendererMessage::Error` with `EXECUTION_ERROR` and its `surfaceId`; other actions waiting on the same RPC continue.
 - **Agent → Renderer (`callRendererFunction`):**
   - `begin_renderer_call` validates and constructs an outgoing `AgentMessage::CallRenderer`; `receive_renderer_response` records the renderer reply.
