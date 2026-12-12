@@ -71,7 +71,7 @@ Arguments specify measured iterations, warm-up iterations, and sample count. Moo
 After publishing a release to Mooncakes, verify clean installation in an unauthenticated profile:
 
 ```sh
-MOON_HOME=/path/to/moonbit-toolchain moon run --target native scripts/registry-smoke.mbtx 0.1.6
+MOON_HOME=/path/to/moonbit-toolchain moon run --target native scripts/registry-smoke.mbtx 0.2.0
 ```
 
 The script verifies `moon whoami` is unauthenticated inside a temporary `HOME`, installs the requested version from Mooncakes, executes Native and JavaScript consumers, and cleans up the temporary workspace.

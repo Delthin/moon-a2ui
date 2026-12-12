@@ -4,7 +4,7 @@
 
 **Moon A2UI** 使用纯 MoonBit 实现 **A2UI 1.0** 协议核心与双向运行时。同一套代码可编译为 **Native** 与 **JavaScript**（`native` 与 `js` 目标），在不绑定特定 UI 框架、模型供应商或 npm 运行时的前提下，完成消息编解码、组件目录校验、界面状态管理、动态绑定求值与双向函数调用。
 
-[English](README.md) · [在线体验](https://delthin.github.io/moon-a2ui/) · [Mooncakes API](https://mooncakes.io/docs/Delthin/moon_a2ui@0.1.6) · [运行时指南 (EN)](docs/runtime.md) · [场景指南 (EN)](docs/scenarios.md) · [开发维护 (EN)](docs/development.md)
+[English](README.md) · [在线体验](https://delthin.github.io/moon-a2ui/) · [Mooncakes API](https://mooncakes.io/docs/Delthin/moon_a2ui@0.2.0) · [运行时指南 (EN)](docs/runtime.md) · [场景指南 (EN)](docs/scenarios.md) · [开发维护 (EN)](docs/development.md)
 
 ## 工作方式与边界
 
@@ -32,10 +32,10 @@
 
 请使用 `moonc` 1.0.0-rc1 或更高版本。运行 `moon version --all` 可以查看编译器版本。
 
-在应用目录执行以下命令安装已发布的 SDK。要使用本仓库的动作恢复改进和 `parse_wire_json`，请按下方说明关联本地源码。
+在 MoonBit 应用目录运行以下命令，从 Mooncakes 安装 SDK：
 
 ```sh
-moon add Delthin/moon_a2ui@0.1.6
+moon add Delthin/moon_a2ui@0.2.0
 ```
 
 在应用包的 `moon.pkg` 中导入根包：
@@ -44,11 +44,11 @@ moon add Delthin/moon_a2ui@0.1.6
 import { "Delthin/moon_a2ui" @a2ui }
 ```
 
-若使用本地源码联调，可将本仓库放在应用目录旁，在两者共同父目录执行 `moon work init app moon-a2ui`。
+安装后即可使用 `parse_wire_json` 和可恢复动作。如果还要修改 SDK 源码，可将本仓库放在应用目录旁，在两者共同父目录执行 `moon work init app moon-a2ui`。
 
 ## 快速上手
 
-在仓库根目录运行下面的命令即可体验三个场景。Native 需要 C 工具链，JavaScript 需要 Node.js，两个命令都可以直接在终端运行。
+下载并解压 [0.2.0 源码包](https://github.com/Delthin/moon-a2ui/releases/tag/v0.2.0)，在模块根目录运行以下命令，即可在终端体验三个场景。Native 需要 C 工具链，JavaScript 需要 Node.js。
 
 ```sh
 moon update
@@ -58,7 +58,7 @@ moon run examples/roundtrip --target js
 
 两个运行端都会确认项目名“智能客服助手”，算出托管部署 3 个实例的月预算 ¥597，并显示“检查完成 · 3 / 3”。[示例](examples/roundtrip/main.mbt)从组件读取输入绑定，触发按钮动作，再逐次核对应用与界面的状态。
 
-下面的最小示例创建一个按钮，应用收到按钮发出的动作后，把按钮文字改为 `Hello, Ada`：
+要在自己的应用中试用 SDK，请把下面的测试保存为 `greeting_test.mbt`，放在上面导入 SDK 的 `moon.pkg` 旁，运行 `moon test --target native`。应用收到按钮动作后，会把按钮文字改为 `Hello, Ada`：
 
 ```moonbit
 ///|
@@ -142,7 +142,7 @@ test {
 克隆仓库并在根目录编译两个运行端：
 
 ```sh
-git clone https://github.com/Delthin/moon-a2ui.git
+git clone --branch v0.2.0 https://github.com/Delthin/moon-a2ui.git
 cd moon-a2ui
 moon update
 moon build examples/browser --target js --release
@@ -155,7 +155,7 @@ moon build examples/native --target native --release
 ./_build/native/release/build/examples/native/native.exe
 ```
 
-在另一个终端进入 `examples/browser` 构建并启动浏览器界面（Node.js 仅用于构建和提供静态页面与本地代理）：
+在另一个终端进入 `examples/browser` 构建并启动浏览器界面（需要 Node.js 和 npm）：
 
 ```sh
 cd examples/browser
@@ -171,6 +171,7 @@ npm run preview
 | 路径 | 用途 |
 | --- | --- |
 | `/` (`*.mbt`) | A2UI 1.0 协议编解码、目录校验、`SurfaceStore` 与 `Runtime` 核心库 |
+| `examples/roundtrip` | 在终端用 Native 或 JavaScript 运行三个交互场景 |
 | `examples/form` | 表单会话共享示例（被场景引擎直接复用） |
 | `examples/scenarios` | 三个场景的共享 MoonBit 逻辑，同时编译为 Native 与 JS |
 | `examples/native` | 独立 MoonBit Native HTTP 演示服务（`127.0.0.1:4180`） |

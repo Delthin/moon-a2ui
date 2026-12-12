@@ -4,7 +4,7 @@
 
 **Moon A2UI** implements the **A2UI 1.0** protocol and client/agent runtime in pure MoonBit. The same library compiles to **Native** and **JavaScript** (`native` and `js` targets), enabling applications to build messages, validate catalogs, track surface state, evaluate reactive bindings, and route bidirectional function calls without coupling to a UI framework, model provider, or npm runtime.
 
-[中文说明](README.zh-CN.md) · [Live Demo](https://delthin.github.io/moon-a2ui/) · [Mooncakes API](https://mooncakes.io/docs/Delthin/moon_a2ui@0.1.6) · [Runtime Guide](docs/runtime.md) · [Scenarios](docs/scenarios.md) · [Development](docs/development.md)
+[中文说明](README.zh-CN.md) · [Live Demo](https://delthin.github.io/moon-a2ui/) · [Mooncakes API](https://mooncakes.io/docs/Delthin/moon_a2ui@0.2.0) · [Runtime Guide](docs/runtime.md) · [Scenarios](docs/scenarios.md) · [Development](docs/development.md)
 
 ## How It Fits Together
 
@@ -26,16 +26,16 @@
 | **Your Application** | Transport framing, authentication, business authorization, model calls, and platform side effects (such as `openUrl`) |
 | **A2UI Renderer** | Rendering components from A2UI 1.0 catalogs and emitting user actions or renderer function responses |
 
-> **Versions & targets:** A2UI wire messages carry `"version": "1.0"`, independent of the SDK package version (`0.2.0` in this checkout). Verified compilation targets are `native` and `js`.
+> **Versions & targets:** A2UI wire messages carry `"version": "1.0"`, independent of the SDK package version (`0.2.0`). Verified compilation targets are `native` and `js`.
 
 ## Installation
 
 Use `moonc` 1.0.0-rc1 or later. Run `moon version --all` to check your compiler.
 
-Install the published package from your application directory. To use the new action recovery and `parse_wire_json` in this checkout, use the local workspace command below.
+In your MoonBit application directory, install the SDK from Mooncakes:
 
 ```sh
-moon add Delthin/moon_a2ui@0.1.6
+moon add Delthin/moon_a2ui@0.2.0
 ```
 
 Import the root package in your `moon.pkg`:
@@ -44,11 +44,11 @@ Import the root package in your `moon.pkg`:
 import { "Delthin/moon_a2ui" @a2ui }
 ```
 
-For local source development, place this checkout next to your application and run `moon work init app moon-a2ui` from their parent directory.
+The SDK includes `parse_wire_json` and resumable actions. When you edit the SDK itself, place this repository next to your application and run `moon work init app moon-a2ui` from their parent directory.
 
 ## Quick Start
 
-Run the three interaction examples from the repository root. Native requires a C toolchain; the JavaScript target requires Node.js. Neither command starts a server.
+To try the three interactions in a terminal, download the [0.2.0 source package](https://github.com/Delthin/moon-a2ui/releases/tag/v0.2.0) and run these commands in the extracted module. Native requires a C toolchain; JavaScript requires Node.js.
 
 ```sh
 moon update
@@ -58,7 +58,7 @@ moon run examples/roundtrip --target js
 
 Both runs confirm the project name, compute a monthly budget of ¥597 for three managed instances, and finish three protocol checks. [The example](examples/roundtrip/main.mbt) uses the declared input bindings and buttons and checks the rendered state against the application after each exchange.
 
-This smaller example creates a button, sends its action back to the app, and updates its label to `Hello, Ada`:
+To try the installed SDK in your own application, save this test in `greeting_test.mbt` next to the `moon.pkg` above and run `moon test --target native`. The app receives the button action and updates its label to `Hello, Ada`:
 
 ```mbt check
 ///|
@@ -142,7 +142,7 @@ Open the [Live Demo](https://delthin.github.io/moon-a2ui/) to run three shared M
 Clone the repository and build both targets from the repository root:
 
 ```sh
-git clone https://github.com/Delthin/moon-a2ui.git
+git clone --branch v0.2.0 https://github.com/Delthin/moon-a2ui.git
 cd moon-a2ui
 moon update
 moon build examples/browser --target js --release
@@ -155,7 +155,7 @@ Start the Native HTTP service (`127.0.0.1:4180`) in one terminal (runs without N
 ./_build/native/release/build/examples/native/native.exe
 ```
 
-In another terminal, build and preview the browser UI from `examples/browser` (Node.js is used only for the browser UI):
+In another terminal, build and preview the browser UI from `examples/browser` (requires Node.js and npm):
 
 ```sh
 cd examples/browser
@@ -171,6 +171,7 @@ Open `http://127.0.0.1:4178` and switch between **JavaScript** (runs the compile
 | Path | Role |
 | --- | --- |
 | `/` (`*.mbt`) | Core A2UI 1.0 protocol, catalog validation, `SurfaceStore`, and `Runtime` library |
+| `examples/roundtrip` | Run all three interactions from the terminal on either target |
 | `examples/form` | Shared form-session example consumed by the scenario runner |
 | `examples/scenarios` | Shared three-scenario session engine compiled for both Native and JS |
 | `examples/native` | Standalone MoonBit Native HTTP service (`127.0.0.1:4180`) |

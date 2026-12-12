@@ -13,7 +13,7 @@ For a quick overview and installation instructions, see the [README](../README.m
 
 ## Wire Message Families
 
-`AgentMessage::parse` and `RendererMessage::parse` decode the complete A2UI 1.0 wire stream (strictly requiring `"version": "1.0"`).
+Pass one JSON envelope at a time to `AgentMessage::parse` or `RendererMessage::parse`. Both require `"version": "1.0"`. For a JSONL stream, pass each nonempty line separately.
 
 | Direction | Wire Variant | MoonBit Representation |
 | --- | --- | --- |
@@ -50,7 +50,7 @@ for message in outgoing {
 ## Dynamic Bindings, Scopes & Watchers
 
 - `{ "@path": "/name" }` reads from the surface root; a relative `{ "@path": "name" }` reads from the current template scope.
-- `runtime.template_contexts(context, path)` generates scoped contexts for array or object entries, where `{ "@index": ... }` evaluates the entry index with an optional offset.
+- `runtime.template_contexts(context, path)` creates a scope per array or object entry. In that scope, `{ "@call": "@index" }` gives the zero-based index. Use `{ "@call": "@index", "args": { "offset": 1 } }` for a list numbered from 1.
 - Keys prefixed with `@@` escape literal keys starting with `@`. Unrecognized single-`@` directives are rejected.
 - `component_properties` resolves component properties and applies schema-directed Boolean coercion (`coerce_boolean`). A failed binding becomes `null`; other properties still resolve. Drain the `EXPRESSION_ERROR` message to get the failed call ID or the surface ID. A failed check prefers the rule’s own message.
 - `watch_component` runs its callback whenever resolved properties change and passes `None` when the surface is deleted. Metadata-only changes do not trigger property watchers. Keep the returned listener ID and call `unwatch(id)` when the view is disposed.
@@ -91,6 +91,9 @@ Catalog function declarations enforce argument schemas, return types, allowed ca
   - `runtime.activate(surface_id, component_id, timestamp, metadata?, scope?, index?)` starts an action, suspends on pending remote calls, and resumes every waiting action when a shared remote call settles—without repeating a successful local handler or re-reading an already resolved input. Two identical calls at different positions in an action are separate invocations.
   - `cancel_call(call_id, reason)` settles an outstanding call with a cancellation error and removes its unsent request. Deleting a surface discards its queued requests. Use `response(call_id)` and `take_response(call_id)` to inspect or consume settled replies.
   - A local action execution failure returns `RendererMessage::Error` with `EXECUTION_ERROR` and its `surfaceId`; other actions waiting on the same RPC continue.
+
+For example, a Save button may first request a remote check. Send the message returned by `activate`, then pass the reply to `receive_agent` and forward **every** message it returns. A second click can share the pending check, so one reply can resume two actions. Do not call `activate` again to resume them.
+
 - **Agent → Renderer (`callRendererFunction`):**
   - `begin_renderer_call` validates and constructs an outgoing `AgentMessage::CallRenderer`; `receive_renderer_response` records the renderer reply.
   - Agent-originated calls must name a function declared in the renderer catalog. Static nested calls are checked for catalog schemas, caller permissions, and activation requirements before any argument executes. Invalid calls return `INVALID_FUNCTION_CALL`; host execution failures and excessive argument nesting return `EXECUTION_ERROR`.
@@ -105,11 +108,11 @@ Catalog function declarations enforce argument schemas, return types, allowed ca
 
 ## Error Handling & Protocol Bounds
 
-Decode untrusted JSON before mutating state. `ProtocolError` categorizes failures cleanly:
+Decode untrusted JSON before mutating state. Malformed JSON and duplicate keys raise a JSON parse error. Once decoded, a message can fail one of the following protocol checks:
 
 | Variant | Meaning |
 | --- | --- |
-| `Invalid(path~, reason~)` | Schema, field, pointer, or syntax failure with the offending JSON pointer `path` |
+| `Invalid(path~, reason~)` | Schema, field, pointer, or nesting failure with the offending JSON pointer `path` |
 | `UnsupportedMessage(String)` | Unrecognized or unsupported message envelope kind |
 | `StateError(String)` | Invalid surface lifecycle, catalog state, or composition constraint |
 | `RuntimeError(code~, reason~)` | Expression evaluation, permission, or host-function runtime error |
