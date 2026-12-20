@@ -228,7 +228,11 @@ pub fn SurfaceStore::apply(
       self.registry().check_graph(next, surface.catalog_id, complete=false)
       let previous = surface.components
       surface.components = next
-      for component_id, component in next {
+      if self.metadata_listeners.is_empty() {
+        return
+      }
+      for component in items {
+        let component_id = string_field(object(component, ""), "id", "")
         self.metadata_changed(
           id,
           Some(component_id),

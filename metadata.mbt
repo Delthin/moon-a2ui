@@ -43,8 +43,9 @@ fn SurfaceStore::metadata_changed(
   if previous == current {
     return
   }
-  let listeners = self.metadata_listeners.values().collect()
-  for listener in listeners {
+  let ids = self.metadata_listeners.keys().collect()
+  for id in ids {
+    guard self.metadata_listeners.get(id) is Some(listener) else { continue }
     listener({
       surface_id,
       component_id,

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1
+
+- Adding a property watcher no longer re-runs existing bindings or calls their host functions. Updates visit only watchers on the affected surface.
+- Removing a property or metadata listener during notification cancels its pending callback. Recreating a surface during deletion keeps the new listeners separate.
+- Component updates report changed metadata in message order and skip unchanged components.
+
 ## 0.2.0
 
 - Run `moon run examples/roundtrip --target native` or `--target js` to try all three interactions in a terminal.

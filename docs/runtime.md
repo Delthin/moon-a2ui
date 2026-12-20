@@ -103,7 +103,7 @@ For example, a Save button may first request a remote check. Send the message re
 
 - Build `AgentCapabilities::new(catalog_ids, accepts_inline_catalogs?)`, advertise renderer capabilities via `CatalogRegistry::capabilities`, and run `CatalogRegistry::negotiate` to select supported catalogs while rejecting conflicting or unconsented inline catalogs before registration.
 - Catalog IDs are identifiers only and never trigger network fetches.
-- `SurfaceStore::metadata`, `set_metadata`, `set_extension`, `remove_extension`, `on_metadata_changed`, and `remove_metadata_listener` manage surface and component extensions (extension keys follow Unicode UAX #31 identifier rules; callbacks receive owned before/after values).
+- `SurfaceStore::metadata`, `set_metadata`, `set_extension`, `remove_extension`, `on_metadata_changed`, and `remove_metadata_listener` manage surface and component extensions (extension keys follow Unicode UAX #31 identifier rules; callbacks receive owned before/after values). Removing a listener during dispatch skips its pending callback. Component updates notify listeners only for changed metadata, in message order.
 - For surfaces created with `sendDataModel`, `renderer_data_model(surface_id)` returns the A2UI transport metadata payload; other surfaces return `None`. Attach this payload on your transport metadata channel—never insert it into `action.context()`.
 
 ## Error Handling & Protocol Bounds

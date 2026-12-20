@@ -31,6 +31,40 @@ test "inline catalogs extend advertised IDs only with consent" {
 }
 
 ///|
+test "metadata callbacks can dispose a later listener during a component update" {
+  let store = @a2ui.SurfaceStore::new()
+  store.apply(
+    @a2ui.Message::create_surface(
+      "s",
+      catalog_id=@a2ui.basic_catalog_id,
+      components=[
+        @a2ui.Component::new("root", "Text", properties={ "text": "Start" }),
+      ],
+      data_model={},
+    ),
+  )
+  let events = []
+  let disposed = Ref(0)
+  ignore(
+    store.on_metadata_changed(change => {
+      events.push(change.component_id.unwrap_or("surface"))
+      store.remove_metadata_listener(disposed.val)
+    }),
+  )
+  disposed.val = store.on_metadata_changed(_ => events.push("disposed"))
+  let update = @a2ui.Message::update_components("s", [
+    @a2ui.Component::new("root", "Text", properties={
+      "text": "New",
+      "@metadata": { "extensions": { "label": "A" } },
+    }),
+  ])
+  store.apply(update)
+  store.apply(update)
+  store.set_extension("s", "label", "B")
+  assert_eq(events, ["root", "surface"])
+}
+
+///|
 test "renderer metadata includes only the opted-in surface" {
   let store = @a2ui.SurfaceStore::new()
   store.apply(
