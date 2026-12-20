@@ -51,6 +51,7 @@ pub struct Runtime {
   priv outgoing : Array[RendererMessage]
   priv mut next_call : Int32
   priv watches : Map[Int32, ComponentWatch]
+  priv watch_ids : Map[String, Map[Int32, Unit]]
   priv mut next_watch : Int32
   priv continuations : Map[String, Array[ActionExecution]]
 }
@@ -71,6 +72,7 @@ pub fn Runtime::new(catalogs? : CatalogRegistry) -> Runtime raise ProtocolError 
     outgoing: [],
     next_call: 0,
     watches: Map([]),
+    watch_ids: Map([]),
     next_watch: 0,
     continuations: Map([]),
   }

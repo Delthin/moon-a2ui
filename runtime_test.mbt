@@ -270,6 +270,80 @@ test "one resumed action failure does not discard other waiting actions" {
 }
 
 ///|
+test "subscribing resolves only the new watch and unwatch takes effect during dispatch" {
+  let runtime = @a2ui.Runtime::new()
+  let calls = Ref(0)
+  runtime.register_function(@a2ui.basic_catalog_id, "title", (_, _) => {
+    calls.val += 1
+    Json::string("Title")
+  })
+  runtime.apply(
+    @a2ui.Message::create_surface(
+      "s",
+      catalog_id=@a2ui.basic_catalog_id,
+      components=[
+        @a2ui.Component::new("root", "Text", properties={
+          "text": { "@path": "/title" },
+        }),
+        @a2ui.Component::new("other", "Text", properties={
+          "text": { "@call": "title" },
+        }),
+      ],
+      data_model={ "title": "Initial" },
+    ),
+  )
+  let other = Ref(0)
+  ignore(
+    runtime.watch_component("s", "root", props => {
+      if props is Some({ "text": "Hidden", .. }) {
+        runtime.unwatch(other.val)
+      }
+    }),
+  )
+  other.val = runtime.watch_component("s", "other", _ => ())
+  ignore(runtime.watch_component("s", "root", _ => ()))
+  assert_eq(calls.val, 1)
+  runtime.write_binding(
+    @a2ui.EvaluationContext::root("s"),
+    { "@path": "/title" },
+    "Hidden",
+  )
+  assert_eq(calls.val, 1)
+}
+
+///|
+test "recreating a surface in a deletion callback does not revive its watchers" {
+  let runtime = @a2ui.Runtime::new()
+  let create = @a2ui.Message::create_surface(
+    "s",
+    catalog_id=@a2ui.basic_catalog_id,
+    components=[
+      @a2ui.Component::new("root", "Text", properties={ "text": "Hello" }),
+    ],
+    data_model={},
+  )
+  runtime.apply(create)
+  let events = []
+  ignore(
+    runtime.watch_component("s", "root", props => {
+      if props is None {
+        try! runtime.apply(create)
+        ignore(
+          try! runtime.watch_component("s", "root", _ => events.push("new")),
+        )
+      }
+    }),
+  )
+  ignore(
+    runtime.watch_component("s", "root", props => {
+      events.push(if props is None { "deleted" } else { "old" })
+    }),
+  )
+  runtime.apply(@a2ui.Message::delete_surface("s"))
+  assert_eq(events, ["old", "new", "deleted"])
+}
+
+///|
 test "property observers ignore metadata and receive data updates and deletion" {
   let runtime = @a2ui.Runtime::new()
   runtime.apply(

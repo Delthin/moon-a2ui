@@ -53,7 +53,7 @@ for message in outgoing {
 - `runtime.template_contexts(context, path)` creates a scope per array or object entry. In that scope, `{ "@call": "@index" }` gives the zero-based index. Use `{ "@call": "@index", "args": { "offset": 1 } }` for a list numbered from 1.
 - Keys prefixed with `@@` escape literal keys starting with `@`. Unrecognized single-`@` directives are rejected.
 - `component_properties` resolves component properties and applies schema-directed Boolean coercion (`coerce_boolean`). A failed binding becomes `null`; other properties still resolve. Drain the `EXPRESSION_ERROR` message to get the failed call ID or the surface ID. A failed check prefers the rule’s own message.
-- `watch_component` runs its callback whenever resolved properties change and passes `None` when the surface is deleted. Metadata-only changes do not trigger property watchers. Keep the returned listener ID and call `unwatch(id)` when the view is disposed.
+- `watch_component` runs its callback whenever resolved properties change and passes `None` when the surface is deleted. Metadata-only changes do not trigger property watchers. Registering a listener resolves only that listener’s properties. Keep the returned ID and call `unwatch(id)` when the view is disposed. If an earlier callback removes a listener during an update, the removed listener skips that update.
 
 ```moonbit
 let context = @a2ui.EvaluationContext::root("form")

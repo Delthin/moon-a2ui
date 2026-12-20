@@ -179,42 +179,59 @@ pub fn Runtime::watch_component(
     callback,
     previous: None,
   }
-  self.update_watches(surface_id)
+  self.watch_ids.get_or_init(surface_id, () => Map([]))[id] = ()
+  self.update_watch(id)
   id
 }
 
 ///|
 pub fn Runtime::unwatch(self : Runtime, id : Int32) -> Unit {
+  guard self.watches.get(id) is Some(watch) else { return }
   self.watches.remove(id)
+  if self.watch_ids.get(watch.surface_id) is Some(ids) {
+    ids.remove(id)
+    if ids.is_empty() {
+      self.watch_ids.remove(watch.surface_id)
+    }
+  }
 }
 
 ///|
 fn Runtime::update_watches(self : Runtime, surface_id : String) -> Unit {
-  let watches = self.watches.iter().collect()
-  for (id, watch) in watches {
-    if watch.surface_id != surface_id {
-      continue
-    }
-    if !self.store.surfaces.contains(surface_id) {
-      self.watches.remove(id)
-      (watch.callback)(None)
-      continue
-    }
-    try {
-      let index = watch.index
-      let next = self.component_properties(
-        surface_id,
-        watch.component_id,
-        scope=watch.scope,
-        index?,
-      )
-      if watch.previous != Some(next) {
-        watch.previous = Some(copy_json(next))
-        (watch.callback)(Some(copy_json(next)))
+  guard self.watch_ids.get(surface_id) is Some(ids) else { return }
+  // Detach the old generation before a callback can recreate this surface.
+  let deleted = !self.store.surfaces.contains(surface_id)
+  if deleted {
+    self.watch_ids.remove(surface_id)
+  }
+  for id in ids.keys().collect() {
+    if deleted {
+      if self.watches.get(id) is Some(watch) {
+        self.watches.remove(id)
+        (watch.callback)(None)
       }
-    } catch {
-      RuntimeError(code="PENDING", ..) => ()
-      error => self.binding_error(error, surface_id)
+    } else {
+      self.update_watch(id)
     }
+  }
+}
+
+///|
+fn Runtime::update_watch(self : Runtime, id : Int32) -> Unit {
+  // A previous callback in this dispatch may have disposed the view.
+  guard self.watches.get(id) is Some(watch) else { return }
+  let index = watch.index
+  let next = self.component_properties(
+    watch.surface_id,
+    watch.component_id,
+    scope=watch.scope,
+    index?,
+  ) catch {
+    RuntimeError(code="PENDING", ..) => return
+    error => return self.binding_error(error, watch.surface_id)
+  }
+  if self.watches.contains(id) && watch.previous != Some(next) {
+    watch.previous = Some(copy_json(next))
+    (watch.callback)(Some(copy_json(next)))
   }
 }
