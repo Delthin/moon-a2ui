@@ -102,8 +102,8 @@ pub fn Catalog::to_json(self : Catalog) -> Json {
 }
 
 ///|
-pub struct CatalogRegistry {
-  priv catalogs : Map[String, Catalog]
+struct CatalogRegistry {
+  catalogs : Map[String, Catalog]
 }
 
 ///|

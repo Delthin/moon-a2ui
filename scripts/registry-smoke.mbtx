@@ -41,7 +41,7 @@ async fn main {
   ))
   guard @process.run("moon", ["add", "Delthin/moon_a2ui@" + version], cwd=consumer, extra_env=environment) == 0 else { fail("public registry installation failed") }
   for target in ["native", "js"] {
-    guard @process.run("moon", ["run", "src", "--target", target], cwd=consumer, extra_env=environment) == 0 else { fail("published consumer failed: " + target) }
+    guard @process.run("moon", ["run", "src", "--deny-warn", "--target", target], cwd=consumer, extra_env=environment) == 0 else { fail("published consumer failed: " + target) }
   }
   println("PASS: unauthenticated clean registry install of Delthin/moon_a2ui@" + version)
 }

@@ -2,6 +2,7 @@
 let session : Ref[@scenarios.ScenarioSession?] = Ref(None)
 
 ///|
+#export_name("request")
 pub fn request(text : String) -> String {
   try {
     guard text.length() <= 65536 && @utf8.encode(text[:]).length() <= 65536 else {

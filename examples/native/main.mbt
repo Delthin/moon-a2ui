@@ -58,9 +58,10 @@ fn request_error(error : Error) -> Response {
 ///|
 async fn main {
   let session = @scenarios.ScenarioSession::new()
-  let addr = @socket.Addr::parse("127.0.0.1:4180")
+  let port = if @env.args() is [_, "--ephemeral"] { 0 } else { 4180 }
+  let addr = @socket.Addr::parse("127.0.0.1:\{port}")
   let listener = @socket.TcpServer(addr, dual_stack=false)
-  @stdio.stdout.write("Native demo: http://127.0.0.1:4180\n")
+  @stdio.stdout.write("Native demo: http://127.0.0.1:\{listener.addr.port()}\n")
   listener.run_forever(max_connections=4, (conn, _) => {
     let response = route(session, conn) catch { error => request_error(error) }
     @async.with_timeout(15000, () => send_response(conn, response))

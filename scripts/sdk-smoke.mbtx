@@ -45,7 +45,7 @@ async fn main {
   @fs.mkdir(consumer + "/src", recursive=true)
   @fs.write_file(consumer + "/moon.mod",
     (
-      #|name = "smoke/a2ui"
+      #|name = "smoke/consumer"
       #|source = "src"
       #|preferred_target = "native"
     ) + "\nimport { \"Delthin/moon_a2ui@\{version}\" }\n", create_mode=CreateNew)
@@ -66,7 +66,7 @@ async fn main {
     ), create_mode=CreateNew)
   guard @process.run("moon", ["work", "init", "consumer", "source"], cwd=temp) == 0 else { fail("workspace creation failed") }
   for backend in ["native", "js"] {
-    guard @process.run("moon", ["run", "--target", backend, "src"], cwd=consumer) == 0 else { fail("independent consumer failed: " + backend) }
+    guard @process.run("moon", ["run", "--deny-warn", "--target", backend, "src"], cwd=consumer) == 0 else { fail("independent consumer failed: " + backend) }
   }
   let output = "_build/verified-sdk"
   @fs.mkdir(output, recursive=true, allow_exist=true)

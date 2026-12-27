@@ -1,4 +1,4 @@
-// Modified by Delthin for Moon A2UI: Adds the private A2UI format-assertion rule.
+// Modified by Delthin for Moon A2UI: Adds the private A2UI format-assertion rule and keeps Schema opaque.
 
 ///|
 priv enum ValueType {
@@ -136,8 +136,8 @@ priv struct Program {
 /// the source document; constants and enumerations are copied into the plan.
 /// After compilation the schema depends only on the plan: later mutations to
 /// the documents or the registry map are not observed.
-pub struct Schema {
-  priv plan : Program
+struct Schema {
+  plan : Program
 }
 
 ///|

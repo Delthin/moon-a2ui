@@ -4,7 +4,7 @@ Core protocol parsing, validation, and state behavior must remain shared between
 
 ## Prerequisites & Toolchains
 
-- **MoonBit:** Use `moonc` 1.0.0-rc1 or newer. CI uses `1.0.0-rc1+3c0520448` (`moon 0.1.20261126`). If using a pinned toolchain installation, set `MOON_HOME` to its root and prepend `$MOON_HOME/bin` to `PATH`.
+- **MoonBit:** Use `moonc` 1.0.0-rc3 or newer. CI uses `1.0.0-rc3+59b6157b9` (`moon 0.1.20261218`). If using a pinned toolchain installation, set `MOON_HOME` to its root and prepend `$MOON_HOME/bin` to `PATH`.
 - **Node.js:** `25.9.0` (used by `examples/browser` and the TypeScript reference benchmark).
 - **Unix tools:** `mktemp`, `unzip`, `curl`, and `patch` (used by packaging, demo verification, and schema-maintenance scripts).
 
@@ -14,16 +14,30 @@ Run targeted package tests while iterating, then run the full check sequence fro
 
 ```sh
 moon fmt --check
-moon check --target native
-moon check --target js
+moon check --target native --deny-warn
+moon check --target js --deny-warn
 moon test --target native
 moon test --target js
+moon test --target native --release
+moon test --target js --release
 moon run examples/roundtrip --target native
 moon run examples/roundtrip --target js
 moon info --target native
 moon info --target js
 moon run --target native scripts/sdk-smoke.mbtx
 ```
+
+CI runs the SDK on Ubuntu and macOS. To check the built UI with the official Lit renderer, run from the repository root with port 4178 free. The test launches headless Edge by default; set `BROWSER_CHANNEL=chrome` for an installed Google Chrome. It starts its own Native server on a temporary loopback port and closes both servers on exit.
+
+```sh
+moon build examples/native --target native --release
+moon build examples/browser --target js --release
+npm ci --prefix examples/browser
+npm run build --prefix examples/browser
+moon run --target js --deny-warn scripts/check-browser.mbtx
+```
+
+Both backends must recover from an empty form submission, render the same ¥597 quote from the actual button action, and complete all three tasks.
 
 With the local Native service (`./_build/native/release/build/examples/native/native.exe`) running on `127.0.0.1:4180`, verify business error handling and recovery:
 

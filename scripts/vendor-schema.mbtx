@@ -3,7 +3,7 @@ import {
   "moonbitlang/core/env",
   "moonbitlang/x/fs",
   "moonbitlang/core/async",
-  "moonbitlang/core/async/shell",
+  "moonbitlang/core/async/process",
 }
 ----
 
@@ -18,5 +18,5 @@ async fn main {
       @fs.write_string_to_file(args[2] + "/" + name, original)
     }
   }
-  @shell.Cmd("patch", ["-d", args[2], "-p1", "-i", args[3]]).run()
+  ignore(@process.Cmd("patch", ["-d", args[2], "-p1", "-i", args[3]], accepted_exit_code=code => code == 0).run())
 }

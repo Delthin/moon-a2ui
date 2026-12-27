@@ -4,7 +4,17 @@ permissions:
   contents: read
 jobs:
   verify:
-    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            archive: moonbit-linux-x86_64.tar.gz
+            sha256: 578dae6dfa7abb5d2a3e7c5072457daeacfeb0ae025623a987a576d43cc10e74
+          - os: macos-15
+            archive: moonbit-darwin-aarch64.tar.gz
+            sha256: a9cd546ac6b2580eb84a897d47e4796089521678b9ff52c2a1f753619238bcda
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -19,11 +29,11 @@ jobs:
           set -euo pipefail
           export MOON_HOME="$RUNNER_TEMP/moonbit"
           mkdir -p "$MOON_HOME/lib"
-          version='1.0.0-rc1%2B3c0520448'
-          curl --fail --location --proto '=https' --proto-redir '=https' "https://cli.moonbitlang.com/binaries/$version/moonbit-linux-x86_64.tar.gz" -o "$RUNNER_TEMP/moonbit.tar.gz"
+          version='1.0.0-rc3%2B59b6157b9'
+          curl --fail --location --proto '=https' --proto-redir '=https' "https://cli.moonbitlang.com/binaries/$version/${{ matrix.archive }}" -o "$RUNNER_TEMP/moonbit.tar.gz"
           curl --fail --location --proto '=https' --proto-redir '=https' "https://cli.moonbitlang.com/cores/core-$version.tar.gz" -o "$RUNNER_TEMP/core.tar.gz"
-          echo "113527a9037fe12e463e6ac1e7698116bf703730243096328e4ac7e2774307c0  $RUNNER_TEMP/moonbit.tar.gz" | sha256sum --check
-          echo "a3f7d82f1195e28ad9aad7b9b8b4cbca490cbf8146b306a376ea3beba4173751  $RUNNER_TEMP/core.tar.gz" | sha256sum --check
+          echo "${{ matrix.sha256 }}  $RUNNER_TEMP/moonbit.tar.gz" | shasum -a 256 --check
+          echo "29b5deb23d0deee17dfac59f71a68e74df41d5c6fc3a94a8029a50404c88c5e8  $RUNNER_TEMP/core.tar.gz" | shasum -a 256 --check
           tar -xf "$RUNNER_TEMP/moonbit.tar.gz" -C "$MOON_HOME"
           tar -xf "$RUNNER_TEMP/core.tar.gz" -C "$MOON_HOME/lib"
           chmod +x "$MOON_HOME"/bin/*
@@ -35,14 +45,16 @@ jobs:
       - run: moon version --all
       - run: moon update
       - run: moon fmt --check
-      - run: moon check --target native
-      - run: moon check --target js
+      - run: moon check --target native --deny-warn
+      - run: moon check --target js --deny-warn
       - run: moon test --target native
       - name: Check bundled MoonBit notices
         run: |
           cmp MOONBIT-CORE-NOTICE "$MOON_HOME/lib/core/NOTICE"
           cmp MOONBIT-REGEXP-NOTICE .mooncakes/moonbitlang/regexp/NOTICE
       - run: moon test --target js
+      - run: moon test --target native --release
+      - run: moon test --target js --release
       - name: Replay form, pricing, and task interactions
         run: |
           moon run examples/roundtrip --target native
@@ -70,12 +82,18 @@ jobs:
         run: moon run --target native scripts/check-browser-licenses.mbtx
       - name: Verify extracted SDK in independent consumers
         run: moon run --target native scripts/sdk-smoke.mbtx
+      - name: Exercise the official renderer against both backends
+        if: runner.os == 'Linux'
+        env:
+          BROWSER_CHANNEL: chrome
+        run: moon run --target js --deny-warn scripts/check-browser.mbtx
       - name: Upload browser demo
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        if: runner.os == 'Linux' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3
         with:
           path: examples/browser/dist
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: runner.os == 'Linux'
         with:
           name: moon-a2ui-sdk-and-examples
           path: |

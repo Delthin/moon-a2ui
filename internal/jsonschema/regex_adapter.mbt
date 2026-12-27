@@ -1,12 +1,13 @@
+// Modified by Delthin for Moon A2UI: Use an opaque compiled pattern.
 // Copyright (c) 2026 colmugx
 // SPDX-License-Identifier: Apache-2.0
 
 ///|
 /// Opaque compiled pattern. No external regexp type leaks through this API.
-pub struct CompiledPattern {
-  priv expression : @regexp.Regexp
-  priv assertions : Array[(Bool, @regexp.Regexp)]
-  priv anchored : Bool
+struct CompiledPattern {
+  expression : @regexp.Regexp
+  assertions : Array[(Bool, @regexp.Regexp)]
+  anchored : Bool
 }
 
 ///|

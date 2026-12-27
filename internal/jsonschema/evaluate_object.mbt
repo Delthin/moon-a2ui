@@ -1,5 +1,3 @@
-// Modified by Delthin for Moon A2UI: Updates Set APIs when recording evaluated object properties.
-
 ///|
 fn evaluate_object(
   program : Program,
@@ -84,7 +82,7 @@ fn evaluate_object(
         }
       }
       if properties is Some(marks) {
-        marks.properties.add(name)
+        marks.properties.insert(name)
       }
     }
     for entry in plan.patterns {
@@ -108,7 +106,7 @@ fn evaluate_object(
           }
         }
         if patterns is Some(marks) {
-          marks.properties.add(name)
+          marks.properties.insert(name)
         }
       }
     }
@@ -130,7 +128,7 @@ fn evaluate_object(
         }
       }
       if additional is Some(marks) {
-        marks.properties.add(name)
+        marks.properties.insert(name)
       }
     }
     if plan.names is Some(schema) {

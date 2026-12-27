@@ -1,11 +1,11 @@
 ///|
-pub struct ScenarioSession {
-  priv catalog : @a2ui.CatalogRegistry
-  priv store : @a2ui.SurfaceStore
-  priv mut form : @form.FormSession
-  priv mut active : String?
-  priv mut task_index : Int32
-  priv results : Array[Json]
+struct ScenarioSession {
+  catalog : @a2ui.CatalogRegistry
+  store : @a2ui.SurfaceStore
+  mut form : @form.FormSession
+  mut active : String?
+  mut task_index : Int32
+  results : Array[Json]
 }
 
 ///|

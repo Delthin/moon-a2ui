@@ -25,16 +25,16 @@ pub impl Show for ProtocolError with fn output(self, logger) {
 ///|
 /// A validated state-changing A2UI 1.0 envelope. Component properties remain
 /// catalog-defined; envelope validation does not validate a component catalog.
-pub struct Message {
-  priv wire : Json
-  priv operation : String
-  priv target : String
+struct Message {
+  wire : Json
+  operation : String
+  target : String
 }
 
 ///|
 /// A component with a typed identity and catalog-owned JSON properties.
-pub struct Component {
-  priv wire : Json
+struct Component {
+  wire : Json
 }
 
 ///|

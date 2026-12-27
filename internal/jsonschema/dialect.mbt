@@ -1,5 +1,3 @@
-// Modified by Delthin for Moon A2UI: Updates Set APIs used for dialect and vocabulary tracking.
-
 ///|
 priv struct Dialect {
   uri : String
@@ -232,7 +230,7 @@ fn resolve_dialect(
   if index.resolving_dialects.length() >= limit {
     raise CompileError::DepthLimit(limit)
   }
-  index.resolving_dialects.add(uri)
+  index.resolving_dialects.insert(uri)
   defer ignore(index.resolving_dialects.remove(uri))
   let resource = load_resource(
     index,
@@ -282,7 +280,7 @@ fn resolve_dialect(
           "duplicate normalized vocabulary URI: " + vocabulary,
         )
       }
-      seen.add(vocabulary)
+      seen.insert(vocabulary)
       guard required is (True | False) else {
         invalid_keyword(
           path,
@@ -297,7 +295,7 @@ fn resolve_dialect(
           }
           core = true
         }
-        Some(family) => active.add(family)
+        Some(family) => active.insert(family)
         None =>
           if required is True {
             raise UnsupportedVocabulary(dialect=uri, vocabulary~)
@@ -350,7 +348,7 @@ fn discovery_dialect(
           if value is (True | False) &&
             vocabulary_family(dialect_identifier(id)) is Some(family) &&
             family != "core" {
-            active.add(family)
+            active.insert(family)
           }
         }
         return { uri, active, meta_slot: None, }

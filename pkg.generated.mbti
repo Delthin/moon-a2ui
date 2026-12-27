@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "Delthin/moon_a2ui"
 
 import {
@@ -70,9 +70,7 @@ pub fn Catalog::basic() -> Self raise ProtocolError
 pub fn Catalog::from_json(@json.Json) -> Self raise ProtocolError
 pub fn Catalog::to_json(Self) -> @json.Json
 
-pub struct CatalogRegistry {
-  // private fields
-}
+type CatalogRegistry
 pub fn CatalogRegistry::add(Self, Catalog) -> Unit raise ProtocolError
 pub fn CatalogRegistry::basic() -> Self raise ProtocolError
 pub fn CatalogRegistry::capabilities(Self, inline_catalogs? : Bool) -> @json.Json
@@ -81,9 +79,7 @@ pub fn CatalogRegistry::new(Array[Catalog]) -> Self raise ProtocolError
 pub fn CatalogRegistry::validate_call(Self, @json.Json, catalog_id~ : String, caller? : Caller) -> Unit raise ProtocolError
 pub fn CatalogRegistry::validate_component(Self, Component, catalog_id~ : String) -> Unit raise ProtocolError
 
-pub struct Component {
-  // private fields
-}
+type Component
 pub fn Component::from_json(@json.Json) -> Self raise ProtocolError
 pub fn Component::new(String, String, properties~ : @json.Json) -> Self raise ProtocolError
 pub fn Component::to_json(Self) -> @json.Json
@@ -123,9 +119,7 @@ pub fn FunctionResponse::failure(String, String, String) -> Self raise ProtocolE
 pub fn FunctionResponse::success(String, @json.Json) -> Self raise ProtocolError
 pub fn FunctionResponse::value(Self) -> @json.Json?
 
-pub struct Message {
-  // private fields
-}
+type Message
 pub fn Message::create_surface(String, catalog_id~ : String, components~ : Array[Component], data_model~ : @json.Json) -> Self raise ProtocolError
 pub fn Message::delete_surface(String) -> Self raise ProtocolError
 pub fn Message::from_json(@json.Json) -> Self raise ProtocolError
@@ -161,9 +155,7 @@ pub fn RendererMessage::from_json(@json.Json) -> Self raise ProtocolError
 pub fn RendererMessage::parse(String) -> Self raise
 pub fn RendererMessage::to_json(Self) -> @json.Json
 
-pub struct Runtime {
-  // private fields
-}
+type Runtime
 pub fn Runtime::activate(Self, String, String, String, metadata? : @json.Json, scope? : String, index? : Int32) -> RendererMessage? raise ProtocolError
 pub fn Runtime::apply(Self, Message) -> Unit raise ProtocolError
 pub fn Runtime::begin_renderer_call(Self, String, @json.Json, surface_id? : String) -> AgentMessage raise ProtocolError
@@ -188,9 +180,7 @@ pub fn Runtime::validate_complete(Self, String) -> Unit raise ProtocolError
 pub fn Runtime::watch_component(Self, String, String, (@json.Json?) -> Unit, scope? : String, index? : Int32) -> Int32 raise ProtocolError
 pub fn Runtime::write_binding(Self, EvaluationContext, @json.Json, @json.Json) -> Unit raise ProtocolError
 
-pub struct SurfaceStore {
-  // private fields
-}
+type SurfaceStore
 pub fn SurfaceStore::apply(Self, Message) -> Unit raise ProtocolError
 pub fn SurfaceStore::data_at(Self, String, String) -> @json.Json? raise ProtocolError
 pub fn SurfaceStore::metadata(Self, String, component_id? : String) -> @json.Json raise ProtocolError

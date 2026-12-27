@@ -1,0 +1,109 @@
+----
+import {
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/js_async",
+  "moonbitlang/core/json",
+}
+----
+
+// The preview server and the native process are scoped to this test.
+#external
+type Service
+
+extern "js" fn start_native() -> @js_async.Promise[Service] =
+  #| () => new Promise((resolve, reject) => {
+  #|   const child = require("node:child_process").spawn("./_build/native/release/build/examples/native/native.exe", ["--ephemeral"], {stdio: ["ignore", "pipe", "inherit"]});
+  #|   child.once("error", reject);
+  #|   child.once("exit", code => reject(new Error(`Native startup failed: ${code}`)));
+  #|   const lines = require("node:readline").createInterface({input: child.stdout});
+  #|   lines.once("line", line => {
+  #|     const target = line.match(/^Native demo: (http:\/\/127\.0\.0\.1:\d+)$/)?.[1];
+  #|     if (!target) { child.kill(); reject(new Error(line)); return; }
+  #|     resolve({target, close: () => child.kill()});
+  #|   });
+  #| })
+
+extern "js" fn preview(native : Service) -> @js_async.Promise[Service] =
+  #| async ({target}) => {
+  #|   const root = require("node:path").resolve("examples/browser");
+  #|   const vite = await import(require.resolve("vite", {paths: [root]}));
+  #|   return vite.preview({root, configFile: root + "/vite.config.js", preview: {proxy: {"/api/native": {target}}}});
+  #| }
+
+extern "js" fn Service::close(self : Service) -> @js_async.Promise[Unit] =
+  #| async service => { await service.close(); }
+
+#external
+type Browser
+
+#external
+type Page
+
+extern "js" fn launch() -> @js_async.Promise[Browser] =
+  #| () => require(require.resolve("playwright-core", {paths: [process.cwd() + "/examples/browser"]})).chromium.launch({channel: process.env.BROWSER_CHANNEL || "msedge", headless: true})
+
+extern "js" fn Browser::close(self : Browser) -> @js_async.Promise[Unit] =
+  #| browser => browser.close()
+
+extern "js" fn Browser::open(self : Browser, backend : String) -> @js_async.Promise[Page] =
+  #| async (browser, backend) => {
+  #|   const page = await browser.newPage();
+  #|   page.setDefaultTimeout(8000);
+  #|   await page.goto("http://127.0.0.1:4178/?backend=" + backend);
+  #|   return page;
+  #| }
+
+extern "js" fn Page::click(self : Page, label : String) -> @js_async.Promise[Unit] =
+  #| (page, label) => page.getByText(label, {exact: true}).click()
+
+extern "js" fn Page::fill(self : Page, text : String) -> @js_async.Promise[Unit] =
+  #| (page, text) => page.locator("#surface").getByRole("textbox").fill(text)
+
+extern "js" fn Page::increase(self : Page) -> @js_async.Promise[Unit] =
+  #| page => page.getByRole("slider").press("ArrowRight")
+
+extern "js" fn Page::expect_text(self : Page, text : String) -> @js_async.Promise[Unit] =
+  #| (page, text) => page.getByText(text, {exact: true}).waitFor({state: "visible"})
+
+extern "js" fn Page::trace(self : Page) -> @js_async.Promise[String] =
+  #| page => page.locator("#trace").textContent()
+
+async fn check(browser : Browser, backend : String) -> Json {
+  let page = browser.open(backend).wait()
+  page.fill("   ").wait()
+  page.click("确认项目").wait()
+  page.expect_text("请输入项目名称").wait()
+  page.fill("Moon").wait()
+  page.click("确认项目").wait()
+  page.expect_text("已确认项目：Moon").wait()
+  page.click("方案选择").wait()
+  page.click("托管部署 · ¥199 / 实例").wait()
+  page.increase().wait()
+  page.click("计算预算").wait()
+  page.expect_text("托管部署 · 3 个实例，月预算 ¥597").wait()
+  guard @json.parse(page.trace().wait()) is {
+    "exchanges": [_, {"backend": String(actual), "input": {"action": {"action": {
+      "name": "choose_plan", "context": {"instances": 3, "selected": ["managed"], ..}, ..
+    }, ..}, ..}, ..}],
+    "state": {"dataModel": {"total": 597, ..} as model, ..}, ..
+  } && actual == backend else { fail("Incorrect renderer action or quote on " + backend) }
+  page.click("任务跟踪").wait()
+  page.click("开始检查").wait()
+  page.click("检查下一项").wait()
+  page.expect_text("检查进行中 · 2 / 3").wait()
+  page.click("检查下一项").wait()
+  page.expect_text("检查完成 · 3 / 3").wait()
+  println("PASS: " + backend + " form recovery, managed quote and three checks")
+  model
+}
+
+async fn main {
+  let native = start_native().wait()
+  defer @async.protect_from_cancel(() => native.close().wait())
+  let server = preview(native).wait()
+  defer @async.protect_from_cancel(() => server.close().wait())
+  let browser = launch().wait()
+  defer @async.protect_from_cancel(() => browser.close().wait())
+  let js = check(browser, "js")
+  assert_eq(check(browser, "native"), js)
+}

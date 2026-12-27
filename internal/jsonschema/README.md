@@ -10,7 +10,7 @@ Source redistributions must retain that copyright notice, the BSD conditions and
 
 ## Local Adaptations (`vendor.patch`)
 
-- **Toolchain & doc-tests:** Updates deprecated `Set` methods for the supported MoonBit toolchains and adds a test-only self-import for doc examples.
+- **Toolchain & doc-tests:** Keeps compiled patterns and schemas opaque, uses the upstream `Set` methods unchanged, and adds a test-only self-import for doc examples.
 - **Format assertion inside unions:** Adds the private `x-a2ui-assert-format` keyword so format validation participates in `anyOf` and `oneOf` branch selection (ordinary JSON Schema `format` remains an annotation by default).
 - **A2UI identifiers:** Implements the private `a2ui-identifier` format (`XID_Start` or `_`, followed by `XID_Continue`) using `moonbit-community/unicode-data/xid`.
 - **Attribution:** Marks each modified upstream source/configuration file, corrects the meta-schema license reference, and includes `JSON-SCHEMA-LICENSE` in regenerated copies. The embedded JSON documents are unchanged.

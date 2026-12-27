@@ -30,7 +30,7 @@
 
 ## Installation
 
-Use `moonc` 1.0.0-rc1 or later. Run `moon version --all` to check your compiler.
+Use `moonc` 1.0.0-rc3 or later. Run `moon version --all` to check your compiler.
 
 In your MoonBit application directory, install the SDK from Mooncakes:
 

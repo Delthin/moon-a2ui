@@ -175,3 +175,125 @@ test "renderer action retains context and rejects incomplete user input" {
     _ => fail("accepted incomplete action")
   }
 }
+
+///|
+test "seeded wire updates preserve independent models and reject invalid edits atomically" {
+  let store = @a2ui.SurfaceStore::new()
+  let ids = ["a", "b"]
+  let models : Array[Array[Json]] = [[], []]
+  for id in ids {
+    store.apply(
+      @a2ui.Message::from_json({
+        "version": "1.0",
+        "createSurface": { "surfaceId": Json(id), "dataModel": { "items": [] } },
+      }),
+    )
+  }
+  // The reference model is an array, independent of JSON Pointer traversal.
+  let mut seed = 173
+  for i in 0..<96 {
+    seed = (seed * 25173 + 13849) % 65536
+    let side = seed / 32768
+    let index = seed % 13
+    let value = if i % 5 == 0 { Json::null() } else { Json(seed) }
+    let id = ids[side]
+    let model = models[side]
+    let update = @a2ui.Message::update_data(
+      id,
+      value,
+      path="/items/" + index.to_string(),
+    )
+    let wire = update.to_json()
+    let decoded = @a2ui.AgentMessage::parse(wire.stringify())
+    assert_eq(decoded.to_json(), wire)
+    guard decoded is @a2ui.SurfaceUpdate(change) else { fail("not an update") }
+    store.apply(change)
+    if value != Json::null() || index < model.length() {
+      while model.length() <= index {
+        model.push(Json::null())
+      }
+      model[index] = value
+    }
+    for j in 0..<2 {
+      assert_true(
+        store.data_at(ids[j], "/items") == Some(Json::array(models[j])),
+      )
+    }
+    if i % 8 == 0 {
+      let before = store.snapshot(id)
+      let path = ["/items/01", "/items/-1", "/items/10001", "/items/bad~2key"][i /
+        8 %
+        4]
+      try store.apply(@a2ui.Message::update_data(id, 1, path~)) catch {
+        _ => ()
+      } noraise {
+        _ => fail("invalid path applied: " + path)
+      }
+      assert_true(store.snapshot(id) == before)
+    }
+  }
+}
+
+///|
+test "wire RPC directions, structured errors and call IDs survive transport" {
+  let request : Json = { "@call": "lookup", "args": { "id": "café" } }
+  let rejected = @a2ui.FunctionResponse::failure(
+    "abc", "EXPRESSION_ERROR", "unavailable",
+  )
+  let reply = @a2ui.FunctionResponse::success("xyz", "2")
+  let diagnostic = @a2ui.RendererError::new(
+    "VALIDATION_FAILED",
+    "invalid value",
+    surface_id="s",
+    path="/components/1",
+  )
+  try
+    @a2ui.RendererError::new(
+      "EXPRESSION_ERROR",
+      "ambiguous",
+      surface_id="s",
+      function_call_id="abc",
+    )
+  catch {
+    _ => ()
+  } noraise {
+    _ => fail("ambiguous error scope accepted")
+  }
+  let outbound : Array[@a2ui.RendererMessage] = [
+    @a2ui.RendererMessage::call_agent("abc", "s", request),
+    @a2ui.RendererFunctionResponse(reply),
+    @a2ui.Error(diagnostic),
+    @a2ui.Error(
+      @a2ui.RendererError::new(
+        "EXPRESSION_ERROR",
+        "failed",
+        function_call_id="abc",
+      ),
+    ),
+  ]
+  for item in outbound {
+    let wire = item.to_json()
+    assert_eq(@a2ui.RendererMessage::parse(wire.stringify()).to_json(), wire)
+  }
+  let inbound : Array[@a2ui.AgentMessage] = [
+    @a2ui.AgentMessage::call_renderer(
+      "xyz",
+      {
+        "@call": "formatNumber",
+        "catalogId": Json(@a2ui.basic_catalog_id),
+        "args": { "value": 2 },
+      },
+      surface_id="s",
+    ),
+    @a2ui.AgentFunctionResponse(rejected),
+  ]
+  for item in inbound {
+    let wire = item.to_json()
+    assert_eq(@a2ui.AgentMessage::parse(wire.stringify()).to_json(), wire)
+  }
+  assert_true(
+    rejected.value() is None &&
+    rejected.error() is Some({ "code": "EXPRESSION_ERROR", .. }),
+  )
+  assert_true(reply.error() is None && reply.value() is Some(String("2")))
+}

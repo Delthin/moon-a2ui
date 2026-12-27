@@ -1,4 +1,4 @@
-// Modified by Delthin for Moon A2UI: Reports x-a2ui-assert-format failures and updates Set APIs.
+// Modified by Delthin for Moon A2UI: Reports x-a2ui-assert-format failures.
 
 // Copyright (c) 2026 colmugx
 // SPDX-License-Identifier: Apache-2.0
@@ -827,7 +827,7 @@ fn collect_unevaluated_properties(
   if valid {
     if evaluated is Some(marks) {
       for name in applied {
-        marks.properties.add(name)
+        marks.properties.insert(name)
       }
     }
     rule_output(true, annotations=[
@@ -891,7 +891,7 @@ fn collect_unevaluated_items(
   if valid {
     if evaluated is Some(marks) {
       for index in 0..<values.length() {
-        marks.items.add(index)
+        marks.items.insert(index)
       }
     }
     rule_output(true, annotations=[
@@ -1015,7 +1015,7 @@ fn collect_object(
         property_errors.push(node)
       }
       if property_marks is Some(marks) {
-        marks.properties.add(name)
+        marks.properties.insert(name)
       }
     }
     for entry in plan.patterns {
@@ -1042,7 +1042,7 @@ fn collect_object(
           pattern_errors.push(node)
         }
         if pattern_marks is Some(marks) {
-          marks.properties.add(name)
+          marks.properties.insert(name)
         }
       }
     }
@@ -1067,7 +1067,7 @@ fn collect_object(
         additional_errors.push(node)
       }
       if additional_marks is Some(marks) {
-        marks.properties.add(name)
+        marks.properties.insert(name)
       }
     }
     if plan.names is Some(schema) {
@@ -1405,14 +1405,14 @@ fn collect_array(
   if prefix_valid {
     for index in 0..<values.length().min(plan.prefix.length()) {
       if evaluated_indices is Some(marks) {
-        marks.items.add(index)
+        marks.items.insert(index)
       }
     }
   }
   if items_valid && plan.items is Some(_) {
     for index in plan.prefix.length()..<values.length() {
       if evaluated_indices is Some(marks) {
-        marks.items.add(index)
+        marks.items.insert(index)
       }
     }
   }
@@ -1509,7 +1509,7 @@ fn collect_array(
     if contains_valid {
       if evaluated is Some(marks) {
         for index in contains_indices {
-          marks.items.add(index)
+          marks.items.insert(index)
         }
       }
       annotations.push(

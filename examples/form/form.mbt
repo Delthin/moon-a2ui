@@ -1,6 +1,6 @@
 ///|
-pub struct FormSession {
-  priv store : @a2ui.SurfaceStore
+struct FormSession {
+  store : @a2ui.SurfaceStore
 }
 
 ///|

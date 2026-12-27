@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "Delthin/moon_a2ui/internal/jsonschema"
 
 import {
@@ -56,9 +56,7 @@ pub(all) suberror PatternError {
 pub fn PatternError::to_repr(Self) -> @debug.Repr
 
 // Types and methods
-pub struct CompiledPattern {
-  // private fields
-}
+type CompiledPattern
 
 pub enum ExactNumber {
   Repr(coeff~ : @bigint.BigInt, scale~ : Int32)
@@ -112,9 +110,7 @@ pub(all) enum PatternSupport {
   Unsupported(reason~ : String)
 }
 
-pub struct Schema {
-  // private fields
-}
+type Schema
 pub fn Schema::compile(@json.Json, base_uri? : String, resources? : Map[String, @json.Json], max_depth? : Int32) -> Self raise CompileError
 pub fn Schema::faults(Self, @json.Json, max_depth? : Int32) -> Array[Fault] raise
 pub fn Schema::output(Self, @json.Json, format? : OutputFormat, max_depth? : Int32) -> OutputUnit raise

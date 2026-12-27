@@ -38,22 +38,19 @@ pub fn EvaluationContext::root(
 }
 
 ///|
-pub struct Runtime {
-  priv store : SurfaceStore
-  priv catalogs : CatalogRegistry
-  priv functions : Map[
-    (String, String),
-    (Json, EvaluationContext) -> Json raise,
-  ]
-  priv calls : Map[String, PendingCall]
-  priv settled : Map[String, FunctionResponse]
-  priv cache : Map[String, String]
-  priv outgoing : Array[RendererMessage]
-  priv mut next_call : Int32
-  priv watches : Map[Int32, ComponentWatch]
-  priv watch_ids : Map[String, Map[Int32, Unit]]
-  priv mut next_watch : Int32
-  priv continuations : Map[String, Array[ActionExecution]]
+struct Runtime {
+  store : SurfaceStore
+  catalogs : CatalogRegistry
+  functions : Map[(String, String), (Json, EvaluationContext) -> Json raise]
+  calls : Map[String, PendingCall]
+  settled : Map[String, FunctionResponse]
+  cache : Map[String, String]
+  outgoing : Array[RendererMessage]
+  mut next_call : Int32
+  watches : Map[Int32, ComponentWatch]
+  watch_ids : Map[String, Map[Int32, Unit]]
+  mut next_watch : Int32
+  continuations : Map[String, Array[ActionExecution]]
 }
 
 ///|

@@ -1,5 +1,3 @@
-// Modified by Delthin for Moon A2UI: Updates Set APIs used to detect duplicate resource URIs.
-
 ///|
 /// One indexed source document: the compiled root document or a registry
 /// entry. `slots` maps the canonical escaped pointer of every position to its
@@ -129,7 +127,7 @@ fn index_program(
           base_uri.map(canonical_document_uri) == Some(identity) {
           invalid_keyword("resources", "duplicate retrieval URI: " + identity)
         }
-        seen.add(identity)
+        seen.insert(identity)
         ignore(add_document(index, entry, Some(identity), limit))
       }
     }

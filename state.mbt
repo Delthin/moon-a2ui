@@ -9,11 +9,11 @@ priv struct Surface {
 
 ///|
 /// Stores independent surface states without I/O or renderer dependencies.
-pub struct SurfaceStore {
-  priv surfaces : Map[String, Surface]
-  priv mut catalogs : CatalogRegistry?
-  priv metadata_listeners : Map[Int32, (MetadataChange) -> Unit]
-  priv mut next_listener : Int32
+struct SurfaceStore {
+  surfaces : Map[String, Surface]
+  mut catalogs : CatalogRegistry?
+  metadata_listeners : Map[Int32, (MetadataChange) -> Unit]
+  mut next_listener : Int32
 }
 
 ///|

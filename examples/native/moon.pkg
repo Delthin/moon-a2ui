@@ -4,6 +4,7 @@ import {
   "moonbitlang/async/socket",
   "moonbitlang/async/stdio",
   "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/env",
   "Delthin/moon_a2ui" @a2ui,
 }
 

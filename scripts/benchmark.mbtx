@@ -1,7 +1,7 @@
 ----
 import {
   "moonbitlang/core/async",
-  "moonbitlang/core/async/shell",
+  "moonbitlang/core/async/process",
   "moonbitlang/core/env",
   "moonbitlang/core/string",
 }
@@ -21,14 +21,14 @@ async fn main {
     guard @string.parse_int(count) > 0 else { fail("counts must be positive") }
   }
   println("Environment")
-  @shell.Cmd("uname", ["-a"]).run()
-  @shell.Cmd("node", ["--version"]).run()
-  @shell.Cmd("moon", ["version", "--all"]).run()
+  ignore(@process.Cmd("uname", ["-a"], accepted_exit_code=code => code == 0).run())
+  ignore(@process.Cmd("node", ["--version"], accepted_exit_code=code => code == 0).run())
+  ignore(@process.Cmd("moon", ["version", "--all"], accepted_exit_code=code => code == 0).run())
   println("Counts: iterations=" + counts[0] + " warmup=" + counts[1] + " samples=" + counts[2])
   println("MoonBit native (release)")
-  @shell.Cmd("moon", ["run", "--target", "native", "--release", "bench", "--", ..counts]).run()
+  ignore(@process.Cmd("moon", ["run", "--target", "native", "--release", "bench", "--", ..counts], accepted_exit_code=code => code == 0).run())
   println("MoonBit JavaScript / Node (release)")
-  @shell.Cmd("moon", ["run", "--target", "js", "--release", "bench", "--", ..counts]).run()
+  ignore(@process.Cmd("moon", ["run", "--target", "js", "--release", "bench", "--", ..counts], accepted_exit_code=code => code == 0).run())
   println("Official @a2ui/web_core 0.16.1 / Node")
-  @shell.Cmd("node", ["bench/official.mjs", ..counts]).run()
+  ignore(@process.Cmd("node", ["bench/official.mjs", ..counts], accepted_exit_code=code => code == 0).run())
 }

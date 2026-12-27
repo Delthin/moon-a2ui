@@ -30,7 +30,7 @@
 
 ## 安装
 
-请使用 `moonc` 1.0.0-rc1 或更高版本。运行 `moon version --all` 可以查看编译器版本。
+请使用 `moonc` 1.0.0-rc3 或更高版本。运行 `moon version --all` 可以查看编译器版本。
 
 在 MoonBit 应用目录运行以下命令，从 Mooncakes 安装 SDK：
 

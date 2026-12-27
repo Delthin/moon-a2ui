@@ -1,4 +1,4 @@
-// Modified by Delthin for Moon A2UI: Compiles x-a2ui-assert-format and updates Set APIs.
+// Modified by Delthin for Moon A2UI: Compiles x-a2ui-assert-format.
 
 ///|
 /// Compile a schema once, optionally together with a registry of further
@@ -276,7 +276,7 @@ fn compile_strings(
     if seen.contains(text) {
       invalid_keyword(path, "duplicate string")
     }
-    seen.add(text)
+    seen.insert(text)
     strings.push(text)
   }
   strings
