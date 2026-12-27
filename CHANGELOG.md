@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.2
+
+- Build the Native and JavaScript SDK with MoonBit 1.0.0-rc3 or later. A2UI wire messages still use version `1.0`.
+- The browser demo exports `request` using the current JavaScript library format. Run the Native demo with `--ephemeral` to use an available loopback port.
+- Verify the official Lit renderer against both backends with `moon run --target js scripts/check-browser.mbtx` after building the demo. The check covers form recovery, the three-instance quote and task completion.
+
 ## 0.2.1
 
 - Adding a property watcher no longer re-runs existing bindings or calls their host functions. Updates visit only watchers on the affected surface.
